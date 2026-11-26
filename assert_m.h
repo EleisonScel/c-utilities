@@ -92,7 +92,10 @@
 #	endif /* __STDC_VERSION__ >= 199901L */
 
 /* printf format checking: lets the compiler verify every formatted call */
-#	if defined(__GNUC__) || defined(__clang__)
+#	if defined(__MINGW_PRINTF_FORMAT)
+#		define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
+			__attribute__(( format(__MINGW_PRINTF_FORMAT, format_argument_index, argument_index) ))
+#	elif defined(__GNUC__) || defined(__clang__)
 #		define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
 			__attribute__(( format( printf, format_argument_index, argument_index )	))
 #	else
