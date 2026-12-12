@@ -48,9 +48,9 @@ static struct WOEM_Error_Handle {
 	size_t						amount;
 } current_error_handle = { 0 };
 
-static bool woem_write_out_error_message( char ** restrict out_error_message, const char * restrict format_pointer, va_list arguments );
-static bool woem_store_error_message( char * restrict error_message_pointer, bool must_be_freed );
-static bool woem_ensure_capacity( void );
+static bool woem_ensure_capacity(void);
+static bool woem_store_error_message(char * restrict error_message_pointer, bool must_be_freed);
+static bool woem_write_out_error_message(char ** restrict out_error_message, const char * restrict format_pointer, va_list arguments);
 
 bool woem_push( const char * restrict format_pointer, ... ) {
 	if( assert_check_m( format_pointer != NULL, "No error message found" ) == false )
@@ -78,7 +78,7 @@ bool woem_push_raw( char * restrict error_message_pointer ) {
 
 void woem_clear(void) {
 	/* clean the dynamic error messages */
-	if ( current_error_handle.dynamic_array != NULL ) {
+	if(	current_error_handle.dynamic_array != NULL ) {
 		assert_m(
 			current_error_handle.amount > WOEM_STATIC_CAPACITY,
 			"Dynamic error messages shouldn't exist when static space suffices"
@@ -88,7 +88,7 @@ void woem_clear(void) {
 				: 0;
 			index > 0; --index )
 		{
-			if ( current_error_handle.dynamic_array		[index - 1].must_be_freed )
+			if(	current_error_handle.dynamic_array		[index - 1].must_be_freed )
 				free( current_error_handle.dynamic_array[index - 1].error_message_pointer );
 		}
 		free( current_error_handle.dynamic_array );
@@ -99,7 +99,7 @@ void woem_clear(void) {
 
 	/* clean the static error messages */
 	for ( size_t index = 0; index < current_error_handle.amount; ++index ) {
-		if ( current_error_handle.static_array[index].must_be_freed )
+		if(	current_error_handle.static_array[index].must_be_freed )
 			free( current_error_handle.static_array[index].error_message_pointer );
 	}
 
@@ -113,7 +113,7 @@ void woem_shrink(void) {
 		"Static array shall be filled first"
 	);
 
-	if (current_error_handle.dynamic_array == NULL ||
+	if(	current_error_handle.dynamic_array == NULL ||
 		current_error_handle.amount <= WOEM_STATIC_CAPACITY )
 		return;
 
@@ -129,13 +129,13 @@ void woem_shrink(void) {
 char * woem_pop( bool * restrict out_must_be_freed_pointer ) {
 	if( assert_check_m( out_must_be_freed_pointer != NULL, "No free flag found" ) == false )
 		return NULL;
-	if ( current_error_handle.amount == 0 ) {
+	if(	current_error_handle.amount == 0 ) {
 		*out_must_be_freed_pointer = false;
 		return NULL;
 	}
 
 	struct WOEM_Error_Unit current_unit = { 0 };
-	if ( current_error_handle.dynamic_array == NULL )
+	if(	current_error_handle.dynamic_array == NULL )
 		current_unit = current_error_handle.static_array
 			[current_error_handle.amount - 1];
 	else
@@ -143,7 +143,7 @@ char * woem_pop( bool * restrict out_must_be_freed_pointer ) {
 			[current_error_handle.amount - WOEM_STATIC_CAPACITY - 1];
 
 	--current_error_handle.amount;
-	if (current_error_handle.amount <= WOEM_STATIC_CAPACITY &&
+	if(	current_error_handle.amount <= WOEM_STATIC_CAPACITY &&
 		current_error_handle.dynamic_array != NULL )
 	{
 		free( current_error_handle.dynamic_array );
@@ -167,9 +167,9 @@ char * woem_pop( bool * restrict out_must_be_freed_pointer ) {
  * true						- error message saved
  * false					- out of memory (if the string is heap-allocated, it's freed)
  */
-static bool woem_store_error_message( char * restrict error_message_pointer, bool must_be_freed ) {
+static bool woem_store_error_message(char * restrict error_message_pointer, bool must_be_freed) {
 	assert_m( error_message_pointer != NULL, "No error message found" );
-	if ( current_error_handle.amount < WOEM_STATIC_CAPACITY ) {
+	if(	current_error_handle.amount < WOEM_STATIC_CAPACITY ) {
 		current_error_handle.static_array[current_error_handle.amount].error_message_pointer =
 			error_message_pointer;
 		current_error_handle.static_array[current_error_handle.amount].must_be_freed =
@@ -177,8 +177,8 @@ static bool woem_store_error_message( char * restrict error_message_pointer, boo
 		goto out;
 	}
 
-	if ( woem_ensure_capacity() == false ) {
-		if ( must_be_freed == true ) free( error_message_pointer );
+	if(	woem_ensure_capacity() == false ) {
+		if(	must_be_freed == true ) free( error_message_pointer );
 		return false;
 	}
 
@@ -216,7 +216,7 @@ static bool woem_write_out_error_message(
 		goto cleanup;
 	*out_error_message = NULL;
 
-	if ( assert_check_m( format_pointer != NULL, "No error message specified" ) == false ) {
+	if(	assert_check_m( format_pointer != NULL, "No error message specified" ) == false ) {
 		*out_error_message = woem_error_no_message;
 		goto cleanup;
 	}
@@ -226,14 +226,14 @@ static bool woem_write_out_error_message(
 	chars_needed = vsnprintf( NULL, 0, format_pointer, arguments_temporary );
 	va_end( arguments_temporary );
 
-	if ( chars_needed < 0 ) {
+	if(	chars_needed < 0 ) {
 		*out_error_message = woem_error_encoding;
 		goto cleanup;
 	}
 
 #	if INT_MAX >= SIZE_MAX
 
-	if ( (unsigned int) chars_needed + 1 > (unsigned int) SIZE_MAX ) {
+	if(	(unsigned int) chars_needed + 1 > (unsigned int) SIZE_MAX ) {
 		*out_error_message = woem_error_malloc_failed;
 		goto cleanup;
 	}
@@ -241,7 +241,7 @@ static bool woem_write_out_error_message(
 #	endif /* INT_MAX >= SIZE_MAX */
 
 	buffer_pointer = malloc( (size_t) chars_needed + 1 );
-	if ( buffer_pointer == NULL ) {
+	if(	buffer_pointer == NULL ) {
 		*out_error_message = woem_error_malloc_failed;
 		goto cleanup;
 	}
@@ -249,7 +249,7 @@ static bool woem_write_out_error_message(
 	written = vsnprintf(
 		buffer_pointer, (size_t)chars_needed + 1, format_pointer, arguments
 	);
-	if ( written != chars_needed ) {
+	if(	written != chars_needed ) {
 		*out_error_message = woem_error_formatting;
 		goto cleanup;
 	}
@@ -258,7 +258,9 @@ static bool woem_write_out_error_message(
 	return true;
 
 cleanup:
-	if ( buffer_pointer ) free( buffer_pointer );
+	if(	buffer_pointer )
+		free( buffer_pointer );
+
 	return false;
 }
 
@@ -275,7 +277,7 @@ static bool woem_ensure_capacity(void) {
 		current_error_handle.amount >= WOEM_STATIC_CAPACITY,
 		"To use a dynamic buffer the static shall be full"
 	);
-	if ( current_error_handle.dynamic_capacity
+	if(	current_error_handle.dynamic_capacity
 			>= current_error_handle.amount - WOEM_STATIC_CAPACITY + 1 )
 		return true;
 

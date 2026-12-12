@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef WOEM_WRITE_OUT_ERROR_MESSAGE_H
-#define	WOEM_WRITE_OUT_ERROR_MESSAGE_H
+#ifndef ELEISON_SCEL_C_UTILITIES_WOEM_WRITE_OUT_ERROR_MESSAGE_H
+#define	ELEISON_SCEL_C_UTILITIES_WOEM_WRITE_OUT_ERROR_MESSAGE_H
 
 #  include <stdbool.h>	/* bool	*/
 
@@ -39,7 +39,7 @@ void woem_shrink(void);
  * true					- saved error message
  * false				- saving error message failed, out of memory
  */
-bool woem_push( const char * restrict format_pointer, ... );
+bool woem_push(const char * restrict format_pointer, ...);
 /* Function:
  * push an allocated error message into the error messages array
  *
@@ -51,7 +51,7 @@ bool woem_push( const char * restrict format_pointer, ... );
  * false					- incorrect argument, not enough space to save error message;
  *								error message freed
  */
-bool woem_push_raw( char * restrict error_message_pointer );
+bool woem_push_raw(char * restrict error_message_pointer);
 
 /* Function:
  * return last error message and remove it from the list
@@ -63,6 +63,6 @@ bool woem_push_raw( char * restrict error_message_pointer );
  * pointer						- the error string which was found
  * NULL							- no errors remain or no out_must_be_freed_pointer found
  */
-char * woem_pop( bool * restrict out_must_be_freed_pointer );
+char * woem_pop(bool * restrict out_must_be_freed_pointer);
 
-#endif /* WOEM_WRITE_OUT_ERROR_MESSAGE_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_WOEM_WRITE_OUT_ERROR_MESSAGE_H */
