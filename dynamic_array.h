@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef DA_DYNAMIC_ARRAY_H
-#define DA_DYNAMIC_ARRAY_H
+#ifndef ELEISON_SCEL_C_UTILITIES_DA_DYNAMIC_ARRAY_H
+#define ELEISON_SCEL_C_UTILITIES_DA_DYNAMIC_ARRAY_H
 
 #	include <stddef.h>	/* size_t	*/
 #	include <stdbool.h>	/* bool		*/
@@ -34,7 +34,7 @@ struct DA_Dynamic_Array_List {
  * amount_pointer	- amount to nullify
  * capacity_pointer	- capacity to nullify
  */
-void da_dynamic_array_free( void * restrict data_pointer, size_t * restrict amount_pointer, size_t * restrict capacity_pointer );
+void da_dynamic_array_free(void * restrict data_pointer, size_t * restrict amount_pointer, size_t * restrict capacity_pointer);
 
 /* Function:
  * shrink dynamic array to a given size
@@ -50,7 +50,7 @@ void da_dynamic_array_free( void * restrict data_pointer, size_t * restrict amou
  * false			- invalid arguments or shrinking failed
  * true				- shrinking isn't needed or it's completed
  */
-bool da_dynamic_array_shrink( void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer, size_t amount, size_t base_amount );
+bool da_dynamic_array_shrink(void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer, size_t amount, size_t base_amount);
 /* Function:
  * guarantees dynamic array to be at least needed size
  *
@@ -65,7 +65,7 @@ bool da_dynamic_array_shrink( void * restrict data_pointer, size_t item_size, si
  * false			- dynamic array extension failed
  * true				- dynamic array extended
  */
-bool da_dynamic_array_ensure_capacity( void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer, size_t needed, size_t base_amount );
+bool da_dynamic_array_ensure_capacity(void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer, size_t needed, size_t base_amount);
 /* Function:
  * guarantees list of dynamic arrays to be at least needed size
  *
@@ -80,6 +80,6 @@ bool da_dynamic_array_ensure_capacity( void * restrict data_pointer, size_t item
  * false			- list of dynamic arrays extension failed
  * true				- list of dynamic arrays extended
  */
-bool da_dynamic_array_ensure_capacity_list( const struct DA_Dynamic_Array_List * restrict list_pointer, size_t list_amount, size_t * restrict capacity_pointer, size_t needed, size_t base_amount );
+bool da_dynamic_array_ensure_capacity_list(const struct DA_Dynamic_Array_List * restrict list_pointer, size_t list_amount, size_t * restrict capacity_pointer, size_t needed, size_t base_amount);
 
-#endif /* DA_DYNAMIC_ARRAY_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_DA_DYNAMIC_ARRAY_H */
