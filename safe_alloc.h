@@ -33,7 +33,7 @@ enum sa_allocation_status {
 #	include <stdlib.h> /* malloc	*/
 #	include <stdbool.h>/* bool		*/
 
-static inline size_t sa_check_array_bounds( size_t elements_amount, size_t element_size );
+static inline size_t sa_check_array_bounds(size_t elements_amount, size_t element_size);
 
 /* Function:
  * safe version of malloc with array bounds checking
@@ -52,7 +52,7 @@ static inline bool sa_malloc_array(
 {
 	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
 
-	if (total_bytes == 0) {
+	if(	total_bytes == 0 ) {
 		void * null_pointer = NULL;
 		memcpy( out_buffer_pointer, &null_pointer, sizeof(void*) );
 		return false;
@@ -79,7 +79,7 @@ static inline bool sa_calloc_array(
 		void * restrict out_buffer_pointer, size_t elements_amount, size_t element_size
 	)
 {
-	if ( sa_check_array_bounds( elements_amount, element_size ) == 0 ) {
+	if(	sa_check_array_bounds( elements_amount, element_size ) == 0 ) {
 		void * null_pointer = NULL;
 		memcpy( out_buffer_pointer, &null_pointer, sizeof(void*) );
 		return false;
@@ -111,12 +111,13 @@ static inline enum sa_allocation_status sa_realloc_array(
 {
 	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
 
-	if (total_bytes == 0)
+	if(	total_bytes == 0 )
 		return SA_ALLOC_OVERFLOW;
 
 	void * pointer_new = realloc( pointer_original, total_bytes );
-	if ( pointer_new == NULL )
+	if(	pointer_new == NULL )
 		return SA_ALLOC_FAILURE;
+
 	memcpy( out_buffer_pointer, &pointer_new, sizeof(void*) );
 
 	return SA_ALLOC_SUCCESS;
@@ -143,16 +144,16 @@ static inline enum sa_allocation_status sa_recalloc_array(
 {
 	size_t total_bytes = sa_check_array_bounds( elements_amount_new, element_size );
 
-	if (total_bytes == 0)
+	if(	total_bytes == 0 )
 		return SA_ALLOC_OVERFLOW;
 
 	void * pointer_new = realloc( pointer_original, total_bytes );
-	if ( pointer_new == NULL )
+	if(	pointer_new == NULL )
 		return SA_ALLOC_FAILURE;
 
 	memcpy( out_buffer_pointer, &pointer_new, sizeof(void*) );
 
-	if ( elements_amount_new > elements_amount_old ) {
+	if(	elements_amount_new > elements_amount_old ) {
 		char * pointer_to_clean_from = (char *) pointer_new + (elements_amount_old * element_size);
 		memset(
 			pointer_to_clean_from,
@@ -176,10 +177,13 @@ static inline enum sa_allocation_status sa_recalloc_array(
  */
 static inline size_t sa_check_array_bounds( size_t elements_amount, size_t element_size ) {
 	size_t total_bytes;
-	if( assert_check_m(elements_amount != 0, "Amount of elements for allocation shouldn't be zero")
-		== false ||
-		assert_check_m(element_size	 != 0, "Element size shouldn't be zero, it's a divider")
-		== false || sa_ovf_mul_size_t(elements_amount, element_size, &total_bytes ) == true )
+	if( assert_check_m(
+			elements_amount != 0, "Amount of elements for allocation shouldn't be zero"
+		) == false ||
+		assert_check_m(
+			element_size != 0, "Element size shouldn't be zero, it's a divider"
+		) == false ||
+		sa_ovf_mul_size_t(elements_amount, element_size, &total_bytes) == true )
 		return 0;
 
 	return total_bytes;
