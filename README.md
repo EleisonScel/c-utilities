@@ -157,6 +157,13 @@ Circular FIFO buffer for fixed-size elements with dynamic and static storage bac
 > rb_ring_buffer_push doesn't grow the buffer and returns false on full buffer   
 > Requires C99   
 
+### preprocessor   
+Portable C preprocessor utilities.   
+- PP_STANDARD_C_VERSION - detect the raw C standard version.   
+- PP_STANDARD_C_CURRENT - classifies known C standard versions (C94, C99, C11, C17, C23), C89/C90 by heuristic, values above PP_STANDARD_C_NEWEST_KNOWN are classified as *_FUTURE, unrecognized values as *_UNKNOWN.   
+- PP_STANDARD_C_IS_* - compare standard versions and check version ranges; *_KNOWN uses standard classification, *_RAW compares raw version values.   
+- PP_HAS_* - check compiler support for features; PP_HAVE_* indicate availability of the corresponding feature-check operation.   
+
 ---
 
 **License**: Apache 2.0
