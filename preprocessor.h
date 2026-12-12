@@ -162,6 +162,7 @@
 #	define PP_CONCAT_EXPANDED(O, X)	O ## X
 #	define PP_CONCAT(O, X)			PP_CONCAT_EXPANDED(O, X)
 
+#	define PP_FILE					__FILE__
 #	define PP_LINE					__LINE__
 #	define PP_DATE					__DATE__
 #	define PP_TIME					__TIME__
