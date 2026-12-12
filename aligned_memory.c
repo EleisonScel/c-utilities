@@ -15,11 +15,12 @@
 
 #include "aligned_memory.h"
 
-#include "assert_m.h"			/* assert_m					*/
-#include "safe_round.h"			/* sa_ovf_round_up_size_t	*/
-#include "safe_alloc.h"			/* sa_check_array_bounds	*/
-#include "safe_addition.h"		/* sa_ovf_add_size_t		*/
-#include "safe_multiplication.h"/* sa_ovf_mul_size_t		*/
+#include "assert_m.h"			/* assert_m							*/
+#include "safe_round.h"			/* sa_ovf_round_up_size_t			*/
+#include "safe_alloc.h"			/* sa_check_array_bounds			*/
+#include "preprocessor.h"		/* PP_STANDARD_C_IS_IN_RANGE_KNOWN	*/
+#include "safe_addition.h"		/* sa_ovf_add_size_t				*/
+#include "safe_multiplication.h"/* sa_ovf_mul_size_t				*/
 
 #include <string.h>		/* memcpy	*/
 
@@ -53,8 +54,9 @@
 #	endif
 #	define AM_BACKEND_POSIX
 #elif defined AM_FORCE_C11
-#	if defined _MSC_VER || defined _WIN32 ||\
-		!defined __STDC_VERSION__ || (__STDC_VERSION__ + 0L) < 201112L
+#	if defined _MSC_VER || defined _WIN32\
+	|| PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1989_OR_1990, PP_STANDARD_C_1999)\
+	|| PP_STANDARD_C_CURRENT == PP_STANDARD_C_UNKNOWN
 #		error "Standard C memory alignment solution isn't available, remove AM_FORCE_C11 flag"
 #	endif
 #	define AM_BACKEND_STANDARD
@@ -64,7 +66,7 @@
 #	define AM_BACKEND_WINDOWS
 #elif defined _POSIX_C_SOURCE && (_POSIX_C_SOURCE + 0L) >= 200112L
 #	define AM_BACKEND_POSIX
-#elif !defined _MSC_VER && defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 201112L
+#elif !defined _MSC_VER && PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023)
 #	define AM_BACKEND_STANDARD
 #else
 #	define AM_BACKEND_FALLBACK
@@ -686,7 +688,8 @@ static void * am_aligned_allocation(
 
 	size_t to_allocate = size + header_information_size_aligned;
 
-#		if(__STDC_VERSION__ + 0L) < 202311L
+#		if PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2017)\
+		|| PP_STANDARD_C_CURRENT == PP_STANDARD_C_UNKNOWN
 
 	if(	assert_check_m(
 			to_allocate <= SIZE_MAX - (alignment - 1),
@@ -696,7 +699,7 @@ static void * am_aligned_allocation(
 
 	to_allocate = (to_allocate + alignment - 1) & ~(size_t)(alignment - 1);
 
-#		endif /* __STDC_VERSION__ < 202311L */
+#		endif
 
 	raw_memory_pointer = aligned_alloc( alignment, to_allocate );
 	if(	raw_memory_pointer == NULL )

@@ -22,8 +22,8 @@
  * Portable aligned memory allocation, reallocation and free
  */
 
-#ifndef ALIGNED_MEMORY_H
-#define ALIGNED_MEMORY_H
+#ifndef ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H
+#define ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H
 
 #	include "safe_alloc.h"	/* enum sa_allocation_status */
 
@@ -68,7 +68,7 @@
  * Parameters:
  * buffer_pointer - pointer to memory block previously allocated with an am_aligned_malloc
  */
-void am_aligned_free( void * restrict buffer_pointer );
+void am_aligned_free(void * restrict buffer_pointer);
 
 /* Function:
  * allocate aligned memory block
@@ -83,7 +83,7 @@ void am_aligned_free( void * restrict buffer_pointer );
  *							(must be released with am_aligned_free)
  * false				- invalid arguments, overflow
  */
-bool am_aligned_malloc( void * restrict out_buffer_pointer, size_t alignment, size_t size );
+bool am_aligned_malloc(void * restrict out_buffer_pointer, size_t alignment, size_t size);
 /* Function:
  * safe version of am_aligned_malloc with array bounds checking
  *
@@ -98,7 +98,7 @@ bool am_aligned_malloc( void * restrict out_buffer_pointer, size_t alignment, si
  *							(must be released with am_aligned_free)
  * false				- invalid arguments, overflow
  */
-bool am_aligned_malloc_array( void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size );
+bool am_aligned_malloc_array(void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size);
 #	ifndef AM_NO_REALLOC
 /* Function:
  * reallocate aligned memory block
@@ -117,7 +117,7 @@ bool am_aligned_malloc_array( void * restrict out_buffer_pointer, size_t alignme
  * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
  * SA_ALLOC_FAILURE	(1)		- out of memory
  */
-enum sa_allocation_status am_aligned_realloc( void * out_buffer_pointer, void * pointer_original, size_t size_new );
+enum sa_allocation_status am_aligned_realloc(void * out_buffer_pointer, void * pointer_original, size_t size_new);
 /* Function:
  * safe version of am_aligned_realloc with array bounds checking
  *
@@ -137,7 +137,7 @@ enum sa_allocation_status am_aligned_realloc( void * out_buffer_pointer, void * 
  * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
  * SA_ALLOC_FAILURE	(1)		- out of memory
  */
-enum sa_allocation_status am_aligned_realloc_array( void * out_buffer_pointer, void * pointer_original, size_t elements_amount, size_t element_size );
+enum sa_allocation_status am_aligned_realloc_array(void * out_buffer_pointer, void * pointer_original, size_t elements_amount, size_t element_size);
 #		ifndef AM_NO_CALLOC
 /* Function:
  * reallocate aligned memory block and zero out a specified tail portion
@@ -158,7 +158,7 @@ enum sa_allocation_status am_aligned_realloc_array( void * out_buffer_pointer, v
  * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
  * SA_ALLOC_FAILURE	(1)		- out of memory
  */
-enum sa_allocation_status am_aligned_recalloc( void * out_buffer_pointer, void * pointer, size_t size_to_preserve, size_t size_new );
+enum sa_allocation_status am_aligned_recalloc(void * out_buffer_pointer, void * pointer, size_t size_to_preserve, size_t size_new);
 /* Function:
  * safe version of am_aligned_recalloc with array bounds checking
  *
@@ -179,7 +179,7 @@ enum sa_allocation_status am_aligned_recalloc( void * out_buffer_pointer, void *
  * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
  * SA_ALLOC_FAILURE	(1)		- out of memory
  */
-enum sa_allocation_status am_aligned_recalloc_array( void * out_buffer_pointer, void * pointer, size_t elements_to_preserve, size_t elements_amount, size_t element_size );
+enum sa_allocation_status am_aligned_recalloc_array(void * out_buffer_pointer, void * pointer, size_t elements_to_preserve, size_t elements_amount, size_t element_size);
 #		endif /* AM_NO_CALLOC */
 #	endif /* AM_NO_REALLOC */
 #	ifndef AM_NO_CALLOC
@@ -197,7 +197,7 @@ enum sa_allocation_status am_aligned_recalloc_array( void * out_buffer_pointer, 
  *							(must be released with am_aligned_free)
  * false				- invalid arguments, overflow
  */
-bool am_aligned_calloc( void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size );
+bool am_aligned_calloc(void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size);
 #	endif /* AM_NO_CALLOC */
 
-#endif/* ALIGNED_MEMORY_H */
+#endif/* ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H */
