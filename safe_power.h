@@ -27,7 +27,7 @@
  * result_pointer	- pointer to store the result
  *
  * Returns:
- * true				- overflow occurred, result pointer is NULL
+ * true				- overflow occurred, result pointer is unspecified
  * false			- exponentiation completed successfully
  */
 
