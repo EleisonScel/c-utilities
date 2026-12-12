@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef RING_BUFFER_H
-#define RING_BUFFER_H
+#ifndef ELEISON_SCEL_C_UTILITIES_RING_BUFFER_H
+#define ELEISON_SCEL_C_UTILITIES_RING_BUFFER_H
 
 #	include <stddef.h>	/* size_t	*/
 #	include <stdbool.h>	/* bool		*/
@@ -45,7 +45,7 @@ struct RB_Ring_Buffer {
  * pointer				- element popped out successfully
  * NULL					- invalid arguments, empty buffer
  */
-void * rb_ring_buffer_pop( struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+void * rb_ring_buffer_pop(struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 /* Function:
  * peek at the first element of the ring buffer without removing it
  *
@@ -59,7 +59,7 @@ void * rb_ring_buffer_pop( struct RB_Ring_Buffer * restrict ring_buffer_pointer 
  * pointer				- pointer of the first element gotten successfully
  * NULL					- invalid arguments, empty buffer
  */
-void * rb_ring_buffer_peek( const struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+void * rb_ring_buffer_peek(const struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 /* Function:
  * peek at the index element of the ring buffer without removing it
  *
@@ -74,7 +74,7 @@ void * rb_ring_buffer_peek( const struct RB_Ring_Buffer * restrict ring_buffer_p
  * pointer				- pointer to the element at the given index
  * NULL					- invalid arguments, index out of bounds
  */
-void * rb_ring_buffer_peek_position( const struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t index );
+void * rb_ring_buffer_peek_position(const struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t index);
 
 /* Function:
  * push an element to the ring buffer
@@ -90,7 +90,7 @@ void * rb_ring_buffer_peek_position( const struct RB_Ring_Buffer * restrict ring
  * true					- element pushed successfully
  * false				- invalid arguments, buffer is full
  */
-bool rb_ring_buffer_push( struct RB_Ring_Buffer * restrict ring_buffer_pointer, const void * restrict data_pointer );
+bool rb_ring_buffer_push(struct RB_Ring_Buffer * restrict ring_buffer_pointer, const void * restrict data_pointer);
 /* Function:
  * discard the first element from the ring buffer
  *
@@ -104,7 +104,7 @@ bool rb_ring_buffer_push( struct RB_Ring_Buffer * restrict ring_buffer_pointer, 
  * true					- element discarded successfully
  * false				- invalid arguments, buffer is empty
  */
-bool rb_ring_buffer_discard( struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+bool rb_ring_buffer_discard(struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 /* Function:
  * check if the ring buffer is full
  *
@@ -118,7 +118,7 @@ bool rb_ring_buffer_discard( struct RB_Ring_Buffer * restrict ring_buffer_pointe
  * true					- buffer is full
  * false				- invalid arguments, buffer is not full
  */
-bool rb_ring_buffer_is_full( const struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+bool rb_ring_buffer_is_full(const struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 /* Function:
  * pop out first element from the ring buffer and copy it to a destination
  *
@@ -133,7 +133,7 @@ bool rb_ring_buffer_is_full( const struct RB_Ring_Buffer * restrict ring_buffer_
  * true					- element popped and copied
  * false				- invalid arguments, empty buffer
  */
-bool rb_ring_buffer_pop_copy( struct RB_Ring_Buffer * restrict ring_buffer_pointer, void * restrict data_pointer );
+bool rb_ring_buffer_pop_copy(struct RB_Ring_Buffer * restrict ring_buffer_pointer, void * restrict data_pointer);
 /* Function:
  * initialize a ring buffer with an external memory block (static or dynamic)
  *
@@ -164,7 +164,7 @@ bool rb_ring_buffer_pop_copy( struct RB_Ring_Buffer * restrict ring_buffer_point
  * true					- ring buffer initialized successfully
  * false				- invalid arguments, overflow, incorrect state
  */
-bool rb_ring_buffer_initialize_static( struct RB_Ring_Buffer * ring_buffer_pointer, void * restrict buffer_pointer, size_t capacity, size_t element_size, size_t first, size_t amount, size_t first_free );
+bool rb_ring_buffer_initialize_static(struct RB_Ring_Buffer * ring_buffer_pointer, void * restrict buffer_pointer, size_t capacity, size_t element_size, size_t first, size_t amount, size_t first_free);
 
 /* Function:
  * get the amount of free slots in the ring buffer
@@ -178,7 +178,7 @@ bool rb_ring_buffer_initialize_static( struct RB_Ring_Buffer * ring_buffer_point
  * Returns:
  * value				- number of free slots
  */
-size_t rb_ring_buffer_amount_free( const struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+size_t rb_ring_buffer_amount_free(const struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 
 /* functions DYNAMIC */
 /* Function:
@@ -190,7 +190,7 @@ size_t rb_ring_buffer_amount_free( const struct RB_Ring_Buffer * restrict ring_b
  * Parameters:
  * ring_buffer_pointer	- ring buffer pointer
  */
-void rb_ring_buffer_destroy(struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+void rb_ring_buffer_destroy(struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 
 /* Function:
  * shrink the ring buffer capacity to the exact amount of elements
@@ -205,7 +205,7 @@ void rb_ring_buffer_destroy(struct RB_Ring_Buffer * restrict ring_buffer_pointer
  * true					- no need to shrink or buffer shrinked successfully
  * false				- invalid arguments, memory allocation failed
  */
-bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer );
+bool rb_ring_buffer_shrink(struct RB_Ring_Buffer * restrict ring_buffer_pointer);
 /* Function:
  * create a dynamic ring buffer
  *
@@ -226,7 +226,7 @@ bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer
  *								out_ring_buffer_pointer depends on memory allocation result
  * false					- invalid arguments, overflow, incorrect state
  */
-bool rb_ring_buffer_create( struct RB_Ring_Buffer * restrict * restrict out_ring_buffer_pointer, size_t element_size, size_t capacity_desired, size_t capacity_minimal );
+bool rb_ring_buffer_create(struct RB_Ring_Buffer * restrict * restrict out_ring_buffer_pointer, size_t element_size, size_t capacity_desired, size_t capacity_minimal);
 /* Function:
  * ensure the ring buffer has at least the specified capacity
  *
@@ -241,6 +241,6 @@ bool rb_ring_buffer_create( struct RB_Ring_Buffer * restrict * restrict out_ring
  * true					- capacity is sufficient or expanded successfully
  * false				- invalid arguments, memory allocation failed
  */
-bool rb_ring_buffer_ensure_capacity( struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t capacity_desired );
+bool rb_ring_buffer_ensure_capacity(struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t capacity_desired);
 
-#endif /* RING_BUFFER_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_RING_BUFFER_H */

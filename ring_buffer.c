@@ -32,7 +32,7 @@ bool rb_ring_buffer_create(
 		size_t element_size, size_t capacity_desired, size_t capacity_minimal
 	)
 {
-	if( assert_check_m( out_ring_buffer_pointer	!= NULL,"No buffer holder found"	) == false ||
+	if(	assert_check_m( out_ring_buffer_pointer	!= NULL,"No buffer holder found"	) == false ||
 		assert_check_m( element_size			!= 0,	"No buffer found"			) == false ||
 		assert_check_mf(
 			capacity_minimal <= capacity_desired,
@@ -47,12 +47,12 @@ bool rb_ring_buffer_create(
 		return false;
 
 	*out_ring_buffer_pointer = calloc( 1, sizeof(**out_ring_buffer_pointer) );
-	if( *out_ring_buffer_pointer == NULL )
+	if(	*out_ring_buffer_pointer == NULL )
 		return true;
 
-	if (da_dynamic_array_ensure_capacity(
+	if(	da_dynamic_array_ensure_capacity(
 			&(*out_ring_buffer_pointer)->data_pointer, element_size,
-			&(*out_ring_buffer_pointer)->capacity, capacity_desired, capacity_minimal
+			&(*out_ring_buffer_pointer)->capacity, capacity_minimal, capacity_desired
 		) == false )
 	{
 		free( *out_ring_buffer_pointer );
@@ -70,7 +70,7 @@ bool rb_ring_buffer_initialize_static(
 		size_t capacity, size_t element_size, size_t first, size_t amount, size_t first_free
 	)
 {
-	if( assert_check_m( ring_buffer_pointer	!= NULL,"No ring buffer found"			) == false ||
+	if(	assert_check_m( ring_buffer_pointer	!= NULL,"No ring buffer found"			) == false ||
 		assert_check_m( buffer_pointer		!= NULL,"No buffer found"				) == false ||
 		assert_check_m( capacity			!= 0,	"Buffer size required"			) == false ||
 		assert_check_m( element_size		!= 0,	"Object size required"			) == false ||
@@ -84,14 +84,15 @@ bool rb_ring_buffer_initialize_static(
 		return false;
 
 	bool is_state_valid;
-	if ( first_free == first )
+	if(	first_free == first ) {
 		is_state_valid = (amount == 0 || amount == capacity);
-	else if ( first_free > first )
+	} else if ( first_free > first ) {
 		is_state_valid = (first_free - first) == amount;
-	else
+	} else {
 		is_state_valid = (first - first_free) == (capacity - amount);
+	}
 
-	if( assert_check_mf(
+	if(	assert_check_mf(
 			is_state_valid == true,
 			"Incorrect data (capacity: %zu, first: %zu, amount: %zu, first free: %zu)",
 			capacity, first, amount, first_free
@@ -110,15 +111,18 @@ bool rb_ring_buffer_initialize_static(
 	return true;
 }
 
-void rb_ring_buffer_destroy(struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
+void rb_ring_buffer_destroy(struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
 	assert_m( ring_buffer_pointer != NULL, "No ring buffer found to destroy" );
-	if ( ring_buffer_pointer == NULL ) return;
+
+	if(	ring_buffer_pointer == NULL )
+		return;
+
 	free( ring_buffer_pointer->data_pointer );
 	free( ring_buffer_pointer );
 }
 
 void * rb_ring_buffer_pop( struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
-	if( assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
+	if(	assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
 		ring_buffer_pointer->amount == 0 )
 		return NULL;
 
@@ -132,8 +136,8 @@ void * rb_ring_buffer_pop( struct RB_Ring_Buffer * restrict ring_buffer_pointer 
 	return element_pointer;
 }
 
-void * rb_ring_buffer_peek( const struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
-	if( assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
+void * rb_ring_buffer_peek(const struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
+	if(	assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
 		ring_buffer_pointer->amount == 0 )
 		return NULL;
 
@@ -146,13 +150,13 @@ void * rb_ring_buffer_peek_position(
 		const struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t index
 	)
 {
-	if( assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
+	if(	assert_check_m( ring_buffer_pointer != NULL, "No ring buffer found" ) == false ||
 		ring_buffer_pointer->amount <= index )
 		return NULL;
 
 	size_t elements_at_right = ring_buffer_pointer->capacity - ring_buffer_pointer->first;
 
-	if ( elements_at_right > index )
+	if(	elements_at_right > index )
 		return (void *) ((char *) ring_buffer_pointer->data_pointer +
 			(ring_buffer_pointer->first + index) * ring_buffer_pointer->element_size );
 
@@ -165,7 +169,7 @@ bool rb_ring_buffer_push(
 		struct RB_Ring_Buffer * restrict ring_buffer_pointer, const void * restrict data_pointer
 	)
 {
-	if( assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
+	if(	assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
 		assert_check_m( data_pointer		!= NULL, "No data to push found") == false ||
 		ring_buffer_pointer->amount == ring_buffer_pointer->capacity )
 		return false;
@@ -183,12 +187,12 @@ bool rb_ring_buffer_push(
 	return true;
 }
 
-bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
-	if( assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false )
+bool rb_ring_buffer_shrink(struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
+	if(	assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false )
 		return false;
 
-	if ( ring_buffer_pointer->amount == 0 ) {
-		if ( ring_buffer_pointer->data_pointer != NULL )
+	if(	ring_buffer_pointer->amount == 0 ) {
+		if(	ring_buffer_pointer->data_pointer != NULL )
 			free( ring_buffer_pointer->data_pointer );
 		*ring_buffer_pointer = (struct RB_Ring_Buffer) {
 			.element_size = ring_buffer_pointer->element_size
@@ -196,14 +200,14 @@ bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer
 		return true;
 	}
 
-	if ( ring_buffer_pointer->amount == ring_buffer_pointer->capacity )
+	if(	ring_buffer_pointer->amount == ring_buffer_pointer->capacity )
 		return true;
 
 	bool is_wrapped = false;
 	size_t data_to_move, first_position_original, first_original;
 	char * data_pointer = (char *) ring_buffer_pointer->data_pointer;
 
-	if ( ring_buffer_pointer->first_free < ring_buffer_pointer->first ) {
+	if(	ring_buffer_pointer->first_free < ring_buffer_pointer->first ) {
 		is_wrapped = true;
 		first_original = ring_buffer_pointer->first;
 		first_position_original = ring_buffer_pointer->first * ring_buffer_pointer->element_size;
@@ -229,12 +233,12 @@ bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer
 		data_pointer,
 		ring_buffer_pointer->amount * ring_buffer_pointer->element_size
 	);
-	if ( temporary_pointer != NULL ) {
+	if(	temporary_pointer != NULL ) {
 		ring_buffer_pointer->capacity = ring_buffer_pointer->amount;
 		ring_buffer_pointer->first_free = ring_buffer_pointer->first;
 		ring_buffer_pointer->data_pointer = temporary_pointer;
 	} else {
-		if ( is_wrapped == true ) {
+		if(	is_wrapped == true ) {
 			memmove(
 				data_pointer + first_position_original,
 				data_pointer + ring_buffer_pointer->first * ring_buffer_pointer->element_size,
@@ -248,15 +252,15 @@ bool rb_ring_buffer_shrink( struct RB_Ring_Buffer * restrict ring_buffer_pointer
 	return true;
 }
 
-bool rb_ring_buffer_discard( struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
-	if( assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
+bool rb_ring_buffer_discard(struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
+	if(	assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
 		ring_buffer_pointer->amount == 0 )
 		return false;
 
 	return rb_ring_buffer_discard_internal( ring_buffer_pointer );	
 }
 
-bool rb_ring_buffer_is_full( const struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
+bool rb_ring_buffer_is_full(const struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
 	return
 		assert_check_m(ring_buffer_pointer != NULL, "No ring buffer found") == true &&
 		ring_buffer_pointer->amount == ring_buffer_pointer->capacity;
@@ -266,12 +270,12 @@ bool rb_ring_buffer_pop_copy(
 		struct RB_Ring_Buffer * restrict ring_buffer_pointer, void * restrict data_pointer
 	)
 {
-	if( assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
+	if(	assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false ||
 		assert_check_m( data_pointer		!= NULL, "No data holder found" ) == false)
 		return false;
 
 	const void * source_data_pointer = rb_ring_buffer_peek( ring_buffer_pointer );
-	if ( source_data_pointer == NULL )
+	if(	source_data_pointer == NULL )
 		return false;
 
 	memcpy( data_pointer, source_data_pointer, ring_buffer_pointer->element_size );
@@ -283,21 +287,21 @@ bool rb_ring_buffer_ensure_capacity(
 		struct RB_Ring_Buffer * restrict ring_buffer_pointer, size_t capacity_desired
 	)
 {
-	if( assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false )
+	if(	assert_check_m( ring_buffer_pointer	!= NULL, "No ring buffer found" ) == false )
 		return false;
 
-	if ( ring_buffer_pointer->capacity >= capacity_desired )
+	if(	ring_buffer_pointer->capacity >= capacity_desired )
 		return true;
 
 	size_t capacity_old = ring_buffer_pointer->capacity;
 	size_t capacity_base = ring_buffer_pointer->capacity ? ring_buffer_pointer->capacity : 8;
-	if ( da_dynamic_array_ensure_capacity(
+	if(	da_dynamic_array_ensure_capacity(
 			&ring_buffer_pointer->data_pointer, ring_buffer_pointer->element_size,
 			&ring_buffer_pointer->capacity, capacity_desired, capacity_base
 		) == false )
 		return false;
 
-	if( ring_buffer_pointer->first > ring_buffer_pointer->first_free ||
+	if(	ring_buffer_pointer->first > ring_buffer_pointer->first_free ||
 		(ring_buffer_pointer->first == ring_buffer_pointer->first_free &&
 			ring_buffer_pointer->amount != 0) )
 	{
@@ -316,7 +320,7 @@ bool rb_ring_buffer_ensure_capacity(
 	return true;
 }
 
-size_t rb_ring_buffer_amount_free( const struct RB_Ring_Buffer * restrict ring_buffer_pointer ) {
+size_t rb_ring_buffer_amount_free(const struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
 	assert_m( ring_buffer_pointer != NULL, "No ring buffer found" );
 	return ring_buffer_pointer->capacity - ring_buffer_pointer->amount;
 }
@@ -330,8 +334,7 @@ size_t rb_ring_buffer_amount_free( const struct RB_Ring_Buffer * restrict ring_b
  * Returns:
  * true					- element removed
  */
-static bool rb_ring_buffer_discard_internal( struct RB_Ring_Buffer * restrict ring_buffer_pointer )
-{
+static bool rb_ring_buffer_discard_internal(struct RB_Ring_Buffer * restrict ring_buffer_pointer) {
 	ring_buffer_pointer->first = (ring_buffer_pointer->first + 1) % ring_buffer_pointer->capacity;
 	--ring_buffer_pointer->amount;
 
