@@ -249,18 +249,21 @@ static bool da_dynamic_array_expand_list(
 
 	for( size_t list_index = 0; list_index < list_amount; ++list_index ) {
 		assert_m( list_pointer[list_index].item_size != 0, "Item size shall not be 0" );
+
 		void * data_pointer_current = NULL;
 		memcpy(
 			&data_pointer_current,
 			list_pointer[list_index].data_pointer,
 			sizeof( data_pointer_current )
 		);
+
 		void * temporary_pointer = realloc(
 			data_pointer_current, capacity_target * list_pointer[list_index].item_size
 		);
 		if(	temporary_pointer == NULL )
 		{
-			da_dynamic_array_restore_all( list_pointer, list_index, capacity_old );
+			if(	list_index != 0 )
+				da_dynamic_array_restore_all( list_pointer, list_index, capacity_old );
 			return false;
 		}
 		memcpy(

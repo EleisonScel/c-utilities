@@ -63,7 +63,7 @@ bool da_dynamic_array_shrink(void * restrict data_pointer, size_t item_size, siz
  *
  * Returns:
  * false			- dynamic array extension failed
- * true				- dynamic array extended
+ * true				- requested capacity is available
  */
 bool da_dynamic_array_ensure_capacity(void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer, size_t capacity_minimal, size_t capacity_desired);
 /* Function:
@@ -78,7 +78,7 @@ bool da_dynamic_array_ensure_capacity(void * restrict data_pointer, size_t item_
  *
  * Returns:
  * false			- list of dynamic arrays extension failed
- * true				- list of dynamic arrays extended
+ * true				- requested capacity is available for list of dynamic arrays
  */
 bool da_dynamic_array_ensure_capacity_list(const struct DA_Dynamic_Array_List * restrict list_pointer, size_t list_amount, size_t * restrict capacity_pointer, size_t capacity_minimal, size_t capacity_desired);
 
