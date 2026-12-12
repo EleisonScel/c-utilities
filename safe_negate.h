@@ -32,8 +32,8 @@
 
 #pragma once
 
-#ifndef SAFE_NEGATE_H
-#define SAFE_NEGATE_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_NEGATE_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_NEGATE_H
 
 #	include "assert_m.h"/* assert_check_m */
 
@@ -41,19 +41,14 @@
 #	include <stddef.h>	/* size_t	*/
 #	include <stdbool.h>	/* bool		*/
 
-#	ifndef __has_builtin
-#		define __has_builtin(x) 0
-#	endif
-
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) >= 202311L &&\
-		defined(__has_include) && __has_include(<stdckdint.h>)
+#	if PP_STANDARD_C_CURRENT == PP_STANDARD_C_2023 && PP_HAS_INCLUDE(<stdckdint.h>)
 #		define SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD 1
 #		include <stdckdint.h>
 #	else
 #		define SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD 0
 #	endif /* stdckdint.h */
 
-#	if (__has_builtin(__builtin_sub_overflow) != 0)
+#	if PP_HAS_BUILTIN(__builtin_sub_overflow)
 #		define SA_SAFE_HAS_OVERFLOW_SUBTRACTION_BUILTIN 1
 #	else
 #		define SA_SAFE_HAS_OVERFLOW_SUBTRACTION_BUILTIN 0
@@ -61,7 +56,7 @@
 
 #	if defined(INT8_MIN)
 static inline bool sa_ovf_neg_int8_t( int8_t original_value, int8_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #		if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -74,7 +69,7 @@ static inline bool sa_ovf_neg_int8_t( int8_t original_value, int8_t * result_poi
 
 #		else
 
-	if ( original_value == INT8_MIN )
+	if(	original_value == INT8_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -86,7 +81,7 @@ static inline bool sa_ovf_neg_int8_t( int8_t original_value, int8_t * result_poi
 
 #	if defined(INT16_MIN)
 static inline bool sa_ovf_neg_int16_t( int16_t original_value, int16_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #		if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -99,7 +94,7 @@ static inline bool sa_ovf_neg_int16_t( int16_t original_value, int16_t * result_
 
 #		else
 
-	if ( original_value == INT16_MIN )
+	if(	original_value == INT16_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -111,7 +106,7 @@ static inline bool sa_ovf_neg_int16_t( int16_t original_value, int16_t * result_
 
 #	if defined(INT32_MIN)
 static inline bool sa_ovf_neg_int32_t( int32_t original_value, int32_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #		if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -124,7 +119,7 @@ static inline bool sa_ovf_neg_int32_t( int32_t original_value, int32_t * result_
 
 #		else
 
-	if ( original_value == INT32_MIN )
+	if(	original_value == INT32_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -136,7 +131,7 @@ static inline bool sa_ovf_neg_int32_t( int32_t original_value, int32_t * result_
 
 #	if defined(INT64_MIN)
 static inline bool sa_ovf_neg_int64_t( int64_t original_value, int64_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #		if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -149,7 +144,7 @@ static inline bool sa_ovf_neg_int64_t( int64_t original_value, int64_t * result_
 
 #		else
 
-	if ( original_value == INT64_MIN )
+	if(	original_value == INT64_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -160,7 +155,7 @@ static inline bool sa_ovf_neg_int64_t( int64_t original_value, int64_t * result_
 #	endif /* INT64_MIN */
 
 static inline bool sa_ovf_neg_ptrdiff_t( ptrdiff_t original_value, ptrdiff_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #	if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -173,7 +168,7 @@ static inline bool sa_ovf_neg_ptrdiff_t( ptrdiff_t original_value, ptrdiff_t * r
 
 #	else
 
-	if ( original_value == PTRDIFF_MIN )
+	if(	original_value == PTRDIFF_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -183,7 +178,7 @@ static inline bool sa_ovf_neg_ptrdiff_t( ptrdiff_t original_value, ptrdiff_t * r
 }
 
 static inline bool sa_ovf_neg_intmax_t( intmax_t original_value, intmax_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #	if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -196,7 +191,7 @@ static inline bool sa_ovf_neg_intmax_t( intmax_t original_value, intmax_t * resu
 
 #	else
 
-	if ( original_value == INTMAX_MIN )
+	if(	original_value == INTMAX_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -207,7 +202,7 @@ static inline bool sa_ovf_neg_intmax_t( intmax_t original_value, intmax_t * resu
 
 #	ifdef INTPTR_MIN
 static inline bool sa_ovf_neg_intptr_t( intptr_t original_value, intptr_t * result_pointer ) {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false )
 		return true;
 
 #		if SA_SAFE_HAS_OVERFLOW_SUBTRACTION_STANDARD == 1
@@ -220,7 +215,7 @@ static inline bool sa_ovf_neg_intptr_t( intptr_t original_value, intptr_t * resu
 
 #		else
 
-	if ( original_value == INTPTR_MIN )
+	if(	original_value == INTPTR_MIN )
 		return true;
 
 	*result_pointer = -original_value;
@@ -230,4 +225,4 @@ static inline bool sa_ovf_neg_intptr_t( intptr_t original_value, intptr_t * resu
 }
 #	endif /* INTPTR_MIN */
 
-#endif /* SAFE_NEGATE_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_NEGATE_H */
