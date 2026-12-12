@@ -35,8 +35,8 @@
 
 #pragma once
 
-#ifndef SAFE_MODULUS_H
-#define SAFE_MODULUS_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_MODULUS_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_MODULUS_H
 
 #	include "assert_m.h"/* assert_check_m */
 
@@ -49,7 +49,7 @@ static inline bool sa_math_mod_uint8_t(
 		uint8_t dividend, uint8_t modulus, uint8_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -63,18 +63,18 @@ static inline bool sa_math_mod_int8_t(
 		int8_t dividend, int8_t modulus, int8_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	int8_t result = (int8_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -88,7 +88,7 @@ static inline bool sa_math_mod_uint16_t(
 		uint16_t dividend, uint16_t modulus, uint16_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -102,18 +102,18 @@ static inline bool sa_math_mod_int16_t(
 		int16_t dividend, int16_t modulus, int16_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	int16_t result = (int16_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -127,7 +127,7 @@ static inline bool sa_math_mod_uint32_t(
 		uint32_t dividend, uint32_t modulus, uint32_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -141,18 +141,18 @@ static inline bool sa_math_mod_int32_t(
 		int32_t dividend, int32_t modulus, int32_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	int32_t result = (int32_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -166,7 +166,7 @@ static inline bool sa_math_mod_uint64_t(
 		uint64_t dividend, uint64_t modulus, uint64_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -180,18 +180,18 @@ static inline bool sa_math_mod_int64_t(
 		int64_t dividend, int64_t modulus, int64_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	int64_t result = (int64_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -204,7 +204,7 @@ static inline bool sa_math_mod_size_t(
 		size_t dividend, size_t modulus, size_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -216,18 +216,18 @@ static inline bool sa_math_mod_ptrdiff_t(
 		ptrdiff_t dividend, ptrdiff_t modulus, ptrdiff_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	ptrdiff_t result = (ptrdiff_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -239,7 +239,7 @@ static inline bool sa_math_mod_uintmax_t(
 		uintmax_t dividend, uintmax_t modulus, uintmax_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -251,18 +251,18 @@ static inline bool sa_math_mod_intmax_t(
 		intmax_t dividend, intmax_t modulus, intmax_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	intmax_t result = (intmax_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -275,7 +275,7 @@ static inline bool sa_math_mod_uintptr_t(
 		uintptr_t dividend, uintptr_t modulus, uintptr_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
@@ -289,18 +289,18 @@ static inline bool sa_math_mod_intptr_t(
 		intptr_t dividend, intptr_t modulus, intptr_t * result_pointer
 	)
 {
-	if( assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
+	if(	assert_check_m( result_pointer != NULL, "No place to store result found" ) == false ||
 		modulus == 0 )
 		return true;
 
-	if ( modulus == -1 ) {
+	if(	modulus == -1 ) {
 		*result_pointer = 0;
 		return false;
 	}
 
 	intptr_t result = (intptr_t)(dividend % modulus);
 
-	if ( result < 0 )
+	if(	result < 0 )
 		result = (modulus < 0) ? (result - modulus) : (result + modulus);
 
 	*result_pointer = result;
@@ -309,4 +309,4 @@ static inline bool sa_math_mod_intptr_t(
 }
 #	endif /* INTPTR_MIN */
 
-#endif /* SAFE_MODULUS_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_MODULUS_H */
