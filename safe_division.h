@@ -33,8 +33,8 @@
 
 #pragma once
 
-#ifndef SAFE_DIVISION_H
-#define SAFE_DIVISION_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_DIVISION_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_DIVISION_H
 
 #	include "assert_m.h"/* assert_check_m */
 
@@ -237,4 +237,4 @@ static inline bool sa_ovf_div_intptr_t(
 }
 #	endif /* INTPTR_MIN */
 
-#endif /* SAFE_DIVISION_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_DIVISION_H */
