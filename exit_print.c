@@ -22,32 +22,33 @@
 #include <stdlib.h>		/* EXIT_FAILURE	*/
 #include <stdbool.h>	/* bool			*/
 
-static void ep_inner_print( const char * restrict format_pointer, va_list arguments );
+static void ep_exit_print_inner(const char * restrict format_pointer, va_list arguments);
 
-void ep_exit_print( const char * restrict format_pointer, ... ) {
+void ep_exit_print(const char * restrict format_pointer, ...) {
 	assert_m( format_pointer != NULL, "No format string found" );
 
 	va_list arguments;
 	va_start( arguments, format_pointer );
 
-	ep_inner_print( format_pointer, arguments );
+	ep_exit_print_inner( format_pointer, arguments );
 
 	va_end( arguments );
 
 	exit( EXIT_FAILURE );
 }
 
-void ep_exit_print_free( bool free_flag, char * restrict format_pointer, ... ) {
+void ep_exit_print_free(bool free_flag, char * restrict format_pointer, ...) {
 	assert_m( format_pointer != NULL, "No format string found" );
 
 	va_list arguments;
 	va_start( arguments, format_pointer );
 
-	ep_inner_print( format_pointer, arguments );
+	ep_exit_print_inner( format_pointer, arguments );
 
 	va_end( arguments );
 
-	if ( format_pointer != NULL && free_flag == true ) free( format_pointer );
+	if(	format_pointer != NULL && free_flag == true )
+		free( format_pointer );
 
 	exit( EXIT_FAILURE );
 }
@@ -59,8 +60,8 @@ void ep_exit_print_free( bool free_flag, char * restrict format_pointer, ... ) {
  * format_pointer	- format string
  * arguments		- format arguments
  */
-static void ep_inner_print( const char * restrict format_pointer, va_list arguments ) {
-	if ( format_pointer == NULL ) {
+static void ep_exit_print_inner(const char * restrict format_pointer, va_list arguments) {
+	if(	format_pointer == NULL ) {
 		(void) fprintf( stderr, "ERR: (ep_exit_print) no text to print\n" );
 		return;
 	}

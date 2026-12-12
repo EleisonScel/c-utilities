@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef EXIT_PRINT_H
-#define EXIT_PRINT_H
+#ifndef ELEISON_SCEL_C_UTILITIES_EXIT_PRINT_H
+#define ELEISON_SCEL_C_UTILITIES_EXIT_PRINT_H
 
 #  include <stdbool.h> /* bool */
 
@@ -26,7 +26,7 @@
  * Parameters:
  * format_pointer, ...	- string and its format arguments
  */
-void ep_exit_print( const char * restrict format_pointer, ... );
+void ep_exit_print(const char * restrict format_pointer, ...);
 /* Function:
  * print an error message and exit with failure code
  *
@@ -34,6 +34,6 @@ void ep_exit_print( const char * restrict format_pointer, ... );
  * free_flag			- flag if the format string shall be freed
  * format_pointer, ...	- string and its format arguments
  */
-void ep_exit_print_free( bool free_flag, char * restrict format_pointer, ... );
+void ep_exit_print_free(bool free_flag, char * restrict format_pointer, ...);
 
-#endif/* EXIT_PRINT_H */
+#endif/* ELEISON_SCEL_C_UTILITIES_EXIT_PRINT_H */
