@@ -58,9 +58,9 @@
 #		define ASSERT_M_NORETURN [[noreturn]]
 #	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2017)
 #		define ASSERT_M_NORETURN _Noreturn
-#	elif defined __GNUC__
+#	elif PP_HAS_ATTRIBUTE(noreturn)
 #		define ASSERT_M_NORETURN __attribute__((noreturn))
-#	elif defined _MSC_VER
+#	elif PP_HAS_DECLSPEC_ATTRIBUTE(noreturn)
 #		define ASSERT_M_NORETURN __declspec(noreturn)
 #	else
 #		define ASSERT_M_NORETURN
@@ -94,15 +94,19 @@
 #	endif
 
 /* printf format checking: lets the compiler verify every formatted call */
-#	if defined(__MINGW_PRINTF_FORMAT)
-#		define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
-			__attribute__(( format(__MINGW_PRINTF_FORMAT, format_argument_index, argument_index) ))
-#	elif defined(__GNUC__) || defined(__clang__)
-#		define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
-			__attribute__(( format( printf, format_argument_index, argument_index )	))
+#	if PP_HAS_ATTRIBUTE(format)
+#		if defined(__MINGW_PRINTF_FORMAT)
+#			define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
+				__attribute__((															\
+					format(__MINGW_PRINTF_FORMAT, format_argument_index, argument_index)\
+				))
+#		else
+#			define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )	\
+				__attribute__(( format( printf, format_argument_index, argument_index )))
+#		endif
 #	else
 #		define ASSERT_M_FORMAT_INFORMATION( format_argument_index, argument_index )
-#	endif
+#	endif /* PP_HAS_ATTRIBUTE(format) */
 
 	ASSERT_M_NORETURN static ASSERT_M_INLINE void assert_fail_mf_private(
 			const int						line				,
@@ -135,9 +139,9 @@
 		(void) fflush( stderr );
 		va_end( arguments );
 		abort();
-#	if defined(__GNUC__) || defined(__clang__)
+#	if PP_HAS_BUILTIN(__builtin_unreachable)
 		__builtin_unreachable();
-#	endif /* __GNUC__, __clang__ */
+#	endif
 	}
 
 	ASSERT_M_NORETURN static ASSERT_M_INLINE void assert_fail_m_private(
@@ -154,59 +158,61 @@
 		);
 	}
 
-#	define assert_m( condition, message )	\
-		( (condition)						\
-			? (void) 0						\
-			: assert_fail_m_private(		\
-				PP_LINE, #condition, (message), PP_FILE, ASSERT_M_FUNCTION_NAME ))
+#	define assert_m( condition, message )														\
+		( (condition)																			\
+			? (void) 0																			\
+			: assert_fail_m_private(															\
+				PP_LINE, PP_STRINGIFY_EXPANDED(condition), (message), PP_FILE,					\
+				ASSERT_M_FUNCTION_NAME															\
+			) )
 
-#	define assert_fail_m( message )	\
+#	define assert_fail_m( message )																\
 		assert_fail_m_private( PP_LINE, NULL, (message), PP_FILE, ASSERT_M_FUNCTION_NAME )
 
-#	define assert_check_m( condition, message )				\
-		( (condition)										\
-			? 1												\
-			: ( assert_fail_m_private( PP_LINE, #condition,	\
-				(message), PP_FILE, ASSERT_M_FUNCTION_NAME	\
+#	define assert_check_m( condition, message )													\
+		( (condition)																			\
+			? 1																					\
+			: ( assert_fail_m_private( PP_LINE, PP_STRINGIFY_EXPANDED(condition),				\
+				(message), PP_FILE, ASSERT_M_FUNCTION_NAME										\
 			), 0 ) )
 
-#	define assert_fail_check_m( message )					\
+#	define assert_fail_check_m( message )														\
 		(assert_fail_m_private( PP_LINE, NULL, (message), PP_FILE, ASSERT_M_FUNCTION_NAME ), 1)
 
 #	if PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2023)
 
-#		define assert_mf( condition, format, ... )						\
-			( (condition)												\
-				? (void) 0												\
-				: assert_fail_mf_private( PP_LINE, #condition, PP_FILE,	\
-					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__		\
+#		define assert_mf( condition, format, ... )												\
+			( (condition)																		\
+				? (void) 0																		\
+				: assert_fail_mf_private( PP_LINE, PP_STRINGIFY_EXPANDED(condition), PP_FILE,	\
+					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__								\
 				))
 
-#		define assert_fail_mf( format, ... )						\
-				assert_fail_mf_private( PP_LINE, NULL, PP_FILE,		\
-					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__	)
+#		define assert_fail_mf( format, ... )													\
+				assert_fail_mf_private( PP_LINE, NULL, PP_FILE,									\
+					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__								)
 
-#		define assert_check_mf(	condition, format, ...	)				\
-			((condition)												\
-			? 1															\
-			: ( assert_fail_mf_private( PP_LINE, #condition, PP_FILE,	\
-				ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__			\
+#		define assert_check_mf(	condition, format, ...	)										\
+			((condition)																		\
+			? 1																					\
+			: ( assert_fail_mf_private( PP_LINE, PP_STRINGIFY_EXPANDED(condition), PP_FILE,		\
+				ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__									\
 			), 0 ) )
 
-#		define assert_fail_check_mf( format, ...	)				\
-				(assert_fail_mf_private( PP_LINE, NULL, PP_FILE,	\
-					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__ ), 1 )
+#		define assert_fail_check_mf( format, ...	)											\
+				(assert_fail_mf_private( PP_LINE, NULL, PP_FILE,								\
+					ASSERT_M_FUNCTION_NAME, (format), __VA_ARGS__ ), 1							)
 
 #	else /* PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2023) */
 
-#		define assert_mf(			condition, format	)\
-				assert_mf_requires_variadic_preprocessor(			condition, format	)
-#		define assert_fail_mf(		message				)\
-				assert_fail_mf_requires_variadic_preprocessor(		message				)
-#		define assert_check_mf(		condition, message	)\
-				assert_check_mf_requires_variadic_preprocessor(		condition, message	)
-#		define assert_fail_check_mf(message				)\
-				assert_fail_check_mf_requires_variadic_preprocessor(message				)
+#		define assert_mf(			condition, format	)										\
+				assert_mf_requires_variadic_preprocessor(			condition, format			)
+#		define assert_fail_mf(		message				)										\
+				assert_fail_mf_requires_variadic_preprocessor(		message						)
+#		define assert_check_mf(		condition, message	)										\
+				assert_check_mf_requires_variadic_preprocessor(		condition, message			)
+#		define assert_fail_check_mf(message				)										\
+				assert_fail_check_mf_requires_variadic_preprocessor(message						)
 
 #	endif
 
@@ -214,13 +220,13 @@
 
 #	if PP_STANDARD_C_CURRENT == PP_STANDARD_C_2023
 
-#		define static_assert_m(		condition, message	) static_assert( condition, message )
-#		define static_assert_fail_m(message				) static_assert_m( 0, message )
+#		define static_assert_m(		condition, message	) static_assert( condition, message		)
+#		define static_assert_fail_m(message				) static_assert_m( 0, message			)
 
 #	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2017)
 
-#		define static_assert_m(		condition, message	) _Static_assert( condition, message )
-#		define static_assert_fail_m(message				) static_assert_m( 0, message )
+#		define static_assert_m(		condition, message	) _Static_assert( condition, message	)
+#		define static_assert_fail_m(message				) static_assert_m( 0, message			)
 
 #	else
 
@@ -232,26 +238,23 @@
  * (it cannot reach the diagnostic output on these older compilers)
  */
 
-#		define ASSERT_M_CAT_( function_name, identifier ) function_name ## identifier
-#		define ASSERT_M_CAT( function_name, identifier ) ASSERT_M_CAT_(function_name, identifier)
-
 #		ifdef __COUNTER__
 #			define ASSERT_M_UNIQUE_IDENTIFIER __COUNTER__
 #		else
 #			define ASSERT_M_UNIQUE_IDENTIFIER PP_LINE
 #		endif /* __COUNTER__ */
 
-#		ifdef __GNUC__
-		/* __attribute__((unused)) silences -Wunsued-local-typedefs	*
+#		if PP_HAS_ATTRIBUTE(unused)
+		/* __attribute__((unused)) silences -Wunused-local-typedefs	*
 		 * if the assertion is inside of function body				*/
-#			define static_assert_m( condition, message )								\
-				typedef char ASSERT_M_CAT( assert_m_static, ASSERT_M_UNIQUE_IDENTIFIER )\
+#			define static_assert_m( condition, message )							\
+				typedef char PP_CONCAT( assert_m_static, ASSERT_M_UNIQUE_IDENTIFIER)\
 					[ (condition) ? 1 : -1 ] __attribute__((unused))
 #		else
-#			define static_assert_m( condition, message )								\
-				typedef char ASSERT_M_CAT( assert_m_static, ASSERT_M_UNIQUE_IDENTIFIER )\
+#			define static_assert_m( condition, message )							\
+				typedef char PP_CONCAT( assert_m_static, ASSERT_M_UNIQUE_IDENTIFIER)\
 					[ (condition) ? 1 : -1 ]
-#		endif /* __GNUC__ */
+#		endif /* PP_HAS_ATTRIBUTE(unused) */
 
 #		define static_assert_fail_m( message ) static_assert_m( 0, message )
 
