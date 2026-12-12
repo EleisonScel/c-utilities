@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef CLAMP_VALUES_H
-#define CLAMP_VALUES_H
+#ifndef ELEISON_SCEL_C_UTILITIES_CLAMP_VALUES_H
+#define ELEISON_SCEL_C_UTILITIES_CLAMP_VALUES_H
 
 #	include "assert_m.h"	/* assert	*/
 
@@ -78,4 +78,4 @@ static inline long double cv_clamp_long_double(
 	return (value < minimum) ? minimum : (value > maximum) ? maximum : value;
 }
 
-#endif /* CLAMP_VALUES_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_CLAMP_VALUES_H */
