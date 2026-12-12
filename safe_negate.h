@@ -26,7 +26,7 @@
  * result_pointer	- pointer to store the negated value
  *
  * Returns:
- * true				- overflow occurred, result pointer is NULL
+ * true				- overflow occurred, result pointer is unspecified
  * false			- negation completed successfully
  */
 
