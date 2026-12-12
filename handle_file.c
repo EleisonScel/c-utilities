@@ -210,12 +210,13 @@ int hf_file_read(
 		size_t * restrict length_pointer
 	)
 {
-	if( assert_check_m( path_pointer	!= NULL,"Filepath failed to find"		) == false ||
-		assert_check_m( out_data_pointer!= NULL,"No place to write output found") == false)
+	if(	assert_check_m( path_pointer	!= NULL,"Filepath failed to find"		) == false ||
+		assert_check_m( out_data_pointer!= NULL,"No place to write output found") == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	*out_data_pointer = NULL;
-	if ( length_pointer != NULL ) *length_pointer = 0;
+	if(	length_pointer != NULL )
+		*length_pointer = 0;
 
 	FILE	* file_pointer	= NULL;
 	char	* text_pointer	= NULL;
@@ -223,41 +224,46 @@ int hf_file_read(
 			total_read_bytes= 0;
 
 	int error_code = hf_file_open_for_read( path_pointer, &file_pointer, &file_size );
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
-	if ( file_size == 0 )
+	if(	file_size == 0 )
 		goto cleanup;
 
 	text_pointer = malloc( file_size + 1 );
-	if ( text_pointer == NULL ) {
-		woem_push( "(hf_file_read) lack of memory to allocate %zu bytes", file_size );
+	if(	text_pointer == NULL ) {
+		(void) woem_push( "(hf_file_read) lack of memory to allocate %zu bytes", file_size );
 		error_code = HF_ERROR_MEMORY_ALLOCATION;
 		goto cleanup;
 	}
 
 	total_read_bytes = fread( text_pointer, 1, file_size, file_pointer );
 
-	if ( total_read_bytes != file_size ) {
+	if(	total_read_bytes != file_size ) {
 		error_code = hf_file_heap_truncate(
 			file_pointer, &text_pointer, path_pointer, total_read_bytes
 		);
-		if ( error_code != HF_SUCCESS )
+		if(	error_code != HF_SUCCESS )
 			goto cleanup;
 	}
 	
-	if ( text_pointer != NULL )
+	if(	text_pointer != NULL )
 		text_pointer[total_read_bytes] = '\0';
-	if ( length_pointer != NULL )
+
+	if(	length_pointer != NULL )
 		*length_pointer = total_read_bytes;
+
 	*out_data_pointer = text_pointer;
 
 cleanup:
-	if ( error_code != HF_SUCCESS ) {
-		if ( text_pointer != NULL )
+	if(	error_code != HF_SUCCESS ) {
+		if(	text_pointer != NULL )
 			free( text_pointer );
-		if ( out_data_pointer != NULL )
+
+		if(	out_data_pointer != NULL )
 			*out_data_pointer = NULL;
-		if ( length_pointer )
+
+		if(	length_pointer )
 			*length_pointer = 0;
 	}
 	error_code = hf_file_close_internal(
@@ -272,27 +278,27 @@ static int hf_file_heap_truncate(
 		const char * restrict path_pointer, const size_t total_read_bytes 
 	)
 {
-	if ( ferror( file_pointer ) != 0 ) {
-		woem_push(
+	if(	ferror( file_pointer ) != 0 ) {
+		(void) woem_push(
 			"(hf_file_read) I/O error while reading (%s) file (%s)",
 			path_pointer, strerror(errno)
 		);
 		return HF_ERROR_READ;
 	}
-	if ( feof( file_pointer ) == 0 ) {
-		woem_push(
+	if(	feof( file_pointer ) == 0 ) {
+		(void) woem_push(
 			"(hf_file_read) reading stopped prematurely without EOF or I/O error file (%s)",
 			path_pointer
 		);
 		return HF_ERROR_READ;
 	}
-	if ( total_read_bytes == 0 ) {
+	if(	total_read_bytes == 0 ) {
 		free( *out_text_pointer );
 		*out_text_pointer = NULL;
 	} else {
 		char * temporary_pointer = NULL;
 		temporary_pointer = realloc( *out_text_pointer, total_read_bytes + 1 );
-		if ( temporary_pointer != NULL )
+		if(	temporary_pointer != NULL )
 			*out_text_pointer = temporary_pointer;
 	}
 	return HF_SUCCESS;
@@ -302,8 +308,8 @@ int hf_file_write(
 		const char * restrict path_pointer, const char * restrict data_pointer, size_t length
 	)
 {
-	if( assert_check_m( path_pointer != NULL, "Filepath failed to find"		)== false ||
-		assert_check_m( data_pointer != NULL, "Data to write failed to find")== false)
+	if(	assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
+		assert_check_m( data_pointer != NULL, "Data to write failed to find") == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	return hf_file_write_internal( path_pointer, data_pointer, length, "wb", "hf_file_write" );
@@ -313,15 +319,15 @@ int hf_file_append(
 		const char * restrict path_pointer, const char * restrict data_pointer, size_t length
 	)
 {
-	if( assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
-		assert_check_m( data_pointer != NULL, "Data to write failed to find") == false)
+	if(	assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
+		assert_check_m( data_pointer != NULL, "Data to write failed to find") == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	return hf_file_write_internal( path_pointer, data_pointer, length, "ab", "hf_file_append" );
 }
 
 int hf_file_delete( const char * restrict path_pointer ) {
-	if ( assert_check_m( path_pointer != NULL, "No path found" ) == false )
+	if(	assert_check_m( path_pointer != NULL, "No path found" ) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 #ifdef HF_BACKEND_WINDOWS
@@ -332,10 +338,11 @@ int hf_file_delete( const char * restrict path_pointer ) {
 	int error_code = hf_resolve_path_windows(
 		path_pointer, wide_path_buffer, &wide_path_buffer_pointer
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
-	if ( DeleteFileW( wide_path_buffer_pointer ) == 0 ) {
-		woem_push(
+	if(	DeleteFileW( wide_path_buffer_pointer ) == 0 ) {
+		(void) woem_push(
 			"(hf_file_delete) failed to delete file (%s) (%lu)", path_pointer, GetLastError()
 		);
 		return HF_ERROR_DELETE;
@@ -343,8 +350,8 @@ int hf_file_delete( const char * restrict path_pointer ) {
 
 #else
 
-	if ( unlink( path_pointer ) != 0 ) {
-		woem_push(
+	if(	unlink( path_pointer ) != 0 ) {
+		(void) woem_push(
 			"(hf_file_delete) failed to delete file (%s) (%s)", path_pointer, strerror(errno)
 		);
 		return HF_ERROR_DELETE;
@@ -359,7 +366,7 @@ int hf_file_rename_move(
 		const char * restrict path_pointer_old, const char * restrict path_pointer_new
 	)
 {
-	if( assert_check_m( path_pointer_old != NULL, "No old path found" ) == false ||
+	if(	assert_check_m( path_pointer_old != NULL, "No old path found" ) == false ||
 		assert_check_m( path_pointer_new != NULL, "No new path found" ) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
@@ -371,7 +378,8 @@ int hf_file_rename_move(
 	int error_code = hf_resolve_path_windows(
 		path_pointer_old, wide_path_buffer_old, &wide_path_buffer_pointer_old
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	wchar_t wide_path_buffer_new[HF_UNIVERSAL_WIDE_PATH_BUFFER_SIZE] = HF_UNIVERSAL_PREFIX;
 	wchar_t * wide_path_buffer_pointer_new = wide_path_buffer_new + HF_UNIVERSAL_PREFIX_LENGTH;
@@ -379,14 +387,15 @@ int hf_file_rename_move(
 	error_code = hf_resolve_path_windows(
 		path_pointer_new, wide_path_buffer_new, &wide_path_buffer_pointer_new
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
-	if( MoveFileExW(
+	if(	MoveFileExW(
 			wide_path_buffer_pointer_old, wide_path_buffer_pointer_new,
 			MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED
 		) == 0 )
 	{
-		woem_push(
+		(void) woem_push(
 			"(hf_file_rename_move) failed to move (%s) to (%s) (%lu)",
 			path_pointer_old, path_pointer_new, GetLastError()
 		);
@@ -395,19 +404,19 @@ int hf_file_rename_move(
 
 #else
 
-	if ( rename( path_pointer_old, path_pointer_new ) != 0 ) {
+	if(	rename( path_pointer_old, path_pointer_new ) != 0 ) {
 
 #	ifdef EXDEV
 
-		if ( errno == EXDEV ) {
+		if(	errno == EXDEV ) {
 			int error_safed_operation = hf_file_copy_internal(
 				"hf_file_rename_move", path_pointer_old, path_pointer_new
 			);
-			if ( error_safed_operation != HF_SUCCESS )
+			if(	error_safed_operation != HF_SUCCESS )
 				return error_safed_operation;
 
-			if ( unlink( path_pointer_old ) != 0 ) {
-				woem_push(
+			if(	unlink( path_pointer_old ) != 0 ) {
+				(void) woem_push(
 					"(hf_file_rename_move) file (%s) failed to delete after copying (%s)",
 					path_pointer_old, strerror(errno)
 				);
@@ -418,7 +427,7 @@ int hf_file_rename_move(
 
 #	endif /* EXDEV */
 
-		woem_push(
+		(void) woem_push(
 			"(hf_file_rename_move) failed to move (%s) to (%s) (%s)",
 			path_pointer_old, path_pointer_new, strerror(errno)
 		);
@@ -435,14 +444,14 @@ int hf_file_copy(
 		const char * restrict path_pointer_destination
 	)
 {
-	if( assert_check_m(path_pointer_source		!= NULL, "No source path found"	) == false ||
+	if(	assert_check_m(path_pointer_source		!= NULL, "No source path found"	) == false ||
 		assert_check_m(path_pointer_destination	!= NULL, "No new path found"	) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 	return hf_file_copy_internal("hf_file_copy", path_pointer_source, path_pointer_destination);
 }
 
 bool hf_file_is_exists( const char * restrict path_pointer ) {
-	if ( assert_check_m( path_pointer != NULL, "No path found" ) == false )
+	if(	assert_check_m( path_pointer != NULL, "No path found" ) == false )
 		return false;
 
 #ifdef HF_BACKEND_WINDOWS
@@ -450,32 +459,33 @@ bool hf_file_is_exists( const char * restrict path_pointer ) {
 	wchar_t wide_path_buffer[HF_UNIVERSAL_WIDE_PATH_BUFFER_SIZE] = HF_UNIVERSAL_PREFIX;
 	wchar_t * wide_path_buffer_pointer = wide_path_buffer + HF_UNIVERSAL_PREFIX_LENGTH;
 
-	if ( hf_resolve_path_windows(
+	if(	hf_resolve_path_windows(
 			path_pointer, wide_path_buffer, &wide_path_buffer_pointer
-		) != HF_SUCCESS)
+		) != HF_SUCCESS )
 		return false;
 
 	WIN32_FILE_ATTRIBUTE_DATA file_information;
-	if( GetFileAttributesExW( wide_path_buffer_pointer, GetFileExInfoStandard, &file_information
-		) == 0)
+	if(	GetFileAttributesExW(
+			wide_path_buffer_pointer, GetFileExInfoStandard, &file_information
+		) == 0 )
 		return false;
 
-	if ( (file_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 )
+	if(	(file_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 )
 		return false;
 
 #elif defined(HF_BACKEND_STAT)
 
 	struct stat file_status;
-	if ( stat( path_pointer, &file_status ) != 0 )
+	if(	stat( path_pointer, &file_status ) != 0 )
 		return false;
 
-	if ( S_ISREG( file_status.st_mode ) == 0 )
+	if(	S_ISREG( file_status.st_mode ) == 0 )
 		return false;
 
 #else
 
 	FILE * file_pointer = fopen( path_pointer, "rb" );
-	if ( file_pointer != NULL )
+	if(	file_pointer != NULL )
 		fclose( file_pointer );
 	else return false;
 
@@ -488,8 +498,8 @@ int hf_file_size_get(
 		const char * restrict path_pointer, uint_least64_t * restrict out_file_size_pointer
 	)
 {
-	if( assert_check_m(path_pointer			!= NULL, "No path found"			) == false ||
-		assert_check_m(out_file_size_pointer!= NULL, "No place to write size found") == false )
+	if(	assert_check_m(path_pointer			!= NULL, "No path found"				) == false ||
+		assert_check_m(out_file_size_pointer!= NULL, "No place to write size found"	) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	return hf_file_get_information(
@@ -503,32 +513,32 @@ int hf_file_chunk_read(
 		size_t * restrict out_read_amount_pointer
 	)
 {
-	if( assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
+	if(	assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
 		assert_check_m( data_pointer != NULL, "Data to read failed to find"	) == false)
 		return HF_ERROR_NULL_PARAMETERS;
 
-	if ( out_read_amount_pointer != NULL )
+	if(	out_read_amount_pointer != NULL )
 		*out_read_amount_pointer = 0;
 
 	FILE * file_pointer = NULL;
 	size_t bytes_read = 0;
 
 	int error_code = hf_file_open( path_pointer, "rb", &file_pointer );
-	if( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		return error_code;
 
-	if ( to_read_amount == 0)
+	if(	to_read_amount == 0 )
 		goto cleanup;
 
 	error_code = hf_file_seek(
 		"hf_file_chunk_read", file_pointer, path_pointer, position_to_read_from
 	);
-	if ( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		goto cleanup;
 
 	bytes_read = fread( data_pointer, 1, to_read_amount, file_pointer );
-	if ( ferror( file_pointer ) != 0 ) {
-		woem_push(
+	if(	ferror( file_pointer ) != 0 ) {
+		(void) woem_push(
 			"(hf_file_chunk_read) I/O error while reading (%s) file (%s)",
 			path_pointer, strerror(errno)
 		);
@@ -536,7 +546,7 @@ int hf_file_chunk_read(
 		goto cleanup;
 	}
 
-	if ( out_read_amount_pointer != NULL )
+	if(	out_read_amount_pointer != NULL )
 		*out_read_amount_pointer = bytes_read;
 
 cleanup:
@@ -551,32 +561,32 @@ int hf_file_chunk_write(
 		size_t * out_written_amount_pointer
 	)
 {
-	if( assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
-		assert_check_m( data_pointer != NULL, "Data to write failed to find") == false)
+	if(	assert_check_m( path_pointer != NULL, "Filepath failed to find"		) == false ||
+		assert_check_m( data_pointer != NULL, "Data to write failed to find") == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
-	if ( out_written_amount_pointer != NULL )
+	if(	out_written_amount_pointer != NULL )
 		*out_written_amount_pointer = 0;
 
 	FILE * file_pointer = NULL;
 	size_t bytes_written = 0;
 
 	int error_code = hf_file_open( path_pointer, "r+b", &file_pointer );
-	if( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		return error_code;
 
-	if ( to_write_amount == 0)
+	if(	to_write_amount == 0 )
 		goto cleanup;
 
 	error_code = hf_file_seek(
 		"hf_file_chunk_write", file_pointer, path_pointer, position_to_write_from
 	);
-	if ( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		goto cleanup;
 
 	bytes_written = fwrite( data_pointer, 1, to_write_amount, file_pointer );
-	if ( bytes_written != to_write_amount ) {
-		woem_push(
+	if(	bytes_written != to_write_amount ) {
+		(void) woem_push(
 			"(hf_file_chunk_write) I/O error while writing (%s) file (%s)",
 			path_pointer, strerror(errno)
 		);
@@ -584,7 +594,7 @@ int hf_file_chunk_write(
 		goto cleanup;
 	}
 
-	if ( out_written_amount_pointer != NULL )
+	if(	out_written_amount_pointer != NULL )
 		*out_written_amount_pointer = bytes_written;
 
 cleanup:
@@ -600,8 +610,8 @@ int hf_file_map_initialize(
 		const char * restrict path_pointer
 	)
 {
-	if( assert_check_m( out_mapping_pointer != NULL,"No mapping storage found")== false ||
-		assert_check_m( path_pointer != NULL, "No filepath found" ) == false )
+	if(	assert_check_m( out_mapping_pointer	!= NULL, "No mapping storage found"	) == false ||
+		assert_check_m( path_pointer		!= NULL, "No filepath found"		) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	hf_file_map_reset( out_mapping_pointer );
@@ -614,47 +624,50 @@ int hf_file_map_initialize(
 }
 
 int hf_file_map_deinitialize( struct HF_File_Mapping * restrict mapping_pointer ) {
-	if( assert_check_m( mapping_pointer	!= NULL, "No mapping storage found"	) == false )
+	if(	assert_check_m( mapping_pointer	!= NULL, "No mapping storage found"	) == false )
 		return HF_ERROR_NULL_PARAMETERS;
 
 	int error_code = HF_SUCCESS;
 
 #	ifdef _WIN32
 
-	if ( mapping_pointer->data_pointer != NULL
-		&& UnmapViewOfFile( mapping_pointer->data_pointer ) == 0 )
+	if(	mapping_pointer->data_pointer != NULL &&
+		UnmapViewOfFile( mapping_pointer->data_pointer ) == 0 )
 	{
-		woem_push(
+		(void) woem_push(
 			"(hf_file_map_deinitialize) unmap view of file failed (%lu)", GetLastError()
 		);
 		error_code = HF_ERROR_UNMAP;
 	}
-	if ( mapping_pointer->map != NULL && CloseHandle( mapping_pointer->map ) == 0 ) {
-		woem_push(
+	if(	mapping_pointer->map != NULL && CloseHandle( mapping_pointer->map ) == 0 ) {
+		(void) woem_push(
 			"(hf_file_map_deinitialize) closing file map failed (%lu)", GetLastError()
 		);
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_CLOSE;
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_CLOSE;
 	}
-	if ( mapping_pointer->file != INVALID_HANDLE_VALUE &&
+	if(	mapping_pointer->file != INVALID_HANDLE_VALUE &&
 		CloseHandle( mapping_pointer->file ) == 0 )
 	{
-		woem_push( "(hf_file_map_deinitialize) closing file failed (%lu)", GetLastError() );
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_CLOSE;
+		(void) woem_push( "(hf_file_map_deinitialize) closing file failed (%lu)", GetLastError() );
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_CLOSE;
 	}
 
 #	else
 
-	if ( mapping_pointer->data_pointer != NULL
-		&& munmap( (void *) mapping_pointer->data_pointer, mapping_pointer->size ) != 0 )
+	if(	mapping_pointer->data_pointer != NULL &&
+		munmap( (void *) mapping_pointer->data_pointer, mapping_pointer->size ) != 0 )
 	{
-		woem_push("(hf_file_map_deinitialize) file unmapping failed (%s)", strerror(errno));
+		(void) woem_push("(hf_file_map_deinitialize) file unmapping failed (%s)", strerror(errno));
 		error_code = HF_ERROR_UNMAP;
 	}
-	if( mapping_pointer->file_descriptor >= 0
-		&& close( mapping_pointer->file_descriptor ) != 0 )
+	if(	mapping_pointer->file_descriptor >= 0 &&
+		close( mapping_pointer->file_descriptor ) != 0 )
 	{
-		woem_push( "(hf_file_map_deinitialize) closing file failed (%s)", strerror(errno));
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_CLOSE;
+		(void) woem_push( "(hf_file_map_deinitialize) closing file failed (%s)", strerror(errno));
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_CLOSE;
 	}
 
 #endif /* _WIN32 */
@@ -689,29 +702,30 @@ static int hf_file_map_initialize_windows(
 	int error_code = hf_resolve_path_windows(
 		path_pointer, wide_path_buffer, &wide_path_buffer_pointer
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	out_mapping_pointer->file = CreateFileW(
 		wide_path_buffer_pointer, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
 		FILE_ATTRIBUTE_NORMAL, NULL
 	);
-	if ( out_mapping_pointer->file == INVALID_HANDLE_VALUE ) {
-		woem_push(
+	if(	out_mapping_pointer->file == INVALID_HANDLE_VALUE ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) open failed (%lu)",
 			path_pointer, GetLastError()
 		);
 		return HF_ERROR_OPEN;
 	}
 
-	if ( GetFileType( out_mapping_pointer->file ) != FILE_TYPE_DISK ) {
-		woem_push( "(hf_file_map_initialize) (%s) isn't a regular file", path_pointer );
+	if(	GetFileType( out_mapping_pointer->file ) != FILE_TYPE_DISK ) {
+		(void) woem_push( "(hf_file_map_initialize) (%s) isn't a regular file", path_pointer );
 		error_code = HF_ERROR_NOT_A_FILE;
 		goto cleanup;
 	}
 
 	LARGE_INTEGER file_size;
-	if ( GetFileSizeEx( out_mapping_pointer->file, &file_size ) == 0 ) {
-		woem_push(
+	if(	GetFileSizeEx( out_mapping_pointer->file, &file_size ) == 0 ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) size failed (%lu)",
 			path_pointer, GetLastError()
 		);
@@ -719,27 +733,27 @@ static int hf_file_map_initialize_windows(
 		goto cleanup;
 	}
 
-	if ( file_size.QuadPart < 0 ) {
-		woem_push( "(hf_file_map_initialize) negative file (%s) size", path_pointer );
+	if(	file_size.QuadPart < 0 ) {
+		(void) woem_push( "(hf_file_map_initialize) negative file (%s) size", path_pointer );
 		error_code = HF_ERROR_LARGE_SIZE;
 		goto cleanup;
 	}
 
 	out_mapping_pointer->size = (size_t) file_size.QuadPart;
-	if ( file_size.QuadPart > (LONGLONG) out_mapping_pointer->size ) {
-		woem_push("(hf_file_map_initialize) file (%s) exceed memory limits", path_pointer);
+	if(	file_size.QuadPart > (LONGLONG) out_mapping_pointer->size ) {
+		(void) woem_push("(hf_file_map_initialize) file (%s) exceed memory limits", path_pointer);
 		error_code = HF_ERROR_LARGE_SIZE;
 		goto cleanup;
 	}
 
-	if ( out_mapping_pointer->size == 0 )
+	if(	out_mapping_pointer->size == 0 )
 		goto cleanup;
 
 	out_mapping_pointer->map = CreateFileMappingW(
 		out_mapping_pointer->file, NULL, PAGE_READONLY, 0, 0, NULL
 	);
-	if ( out_mapping_pointer->map == NULL ) {
-		woem_push(
+	if(	out_mapping_pointer->map == NULL ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) map creation failed (%lu)",
 			path_pointer, GetLastError()
 		);
@@ -750,8 +764,8 @@ static int hf_file_map_initialize_windows(
 	out_mapping_pointer->data_pointer = (unsigned char * ) MapViewOfFile(
 		out_mapping_pointer->map, FILE_MAP_READ, 0, 0, 0
 	);
-	if ( out_mapping_pointer->data_pointer == NULL ) {
-		woem_push(
+	if(	out_mapping_pointer->data_pointer == NULL ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) map creation failed (%lu)",
 			path_pointer, GetLastError()
 		);
@@ -761,16 +775,18 @@ static int hf_file_map_initialize_windows(
 	return error_code;
 
 cleanup_map:
-	if ( CloseHandle( out_mapping_pointer->map ) == 0 ) {
-		woem_push( "(hf_file_map_initialize) map closing failed (%lu)", GetLastError() );
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_UNMAP;
+	if(	CloseHandle( out_mapping_pointer->map ) == 0 ) {
+		(void) woem_push( "(hf_file_map_initialize) map closing failed (%lu)", GetLastError() );
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_UNMAP;
 	}
 	out_mapping_pointer->map = NULL;
 
 cleanup:
-	if ( CloseHandle( out_mapping_pointer->file ) == 0 ) {
-		woem_push( "(hf_file_map_initialize) file closing failed (%lu)", GetLastError() );
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_CLOSE;
+	if(	CloseHandle( out_mapping_pointer->file ) == 0 ) {
+		(void) woem_push( "(hf_file_map_initialize) file closing failed (%lu)", GetLastError() );
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_CLOSE;
 	}
 	out_mapping_pointer->file = INVALID_HANDLE_VALUE;
 
@@ -790,8 +806,8 @@ static int hf_file_map_initialize_posix(
 	int error_code = HF_SUCCESS;
 
 	out_mapping_pointer->file_descriptor = open( path_pointer, O_RDONLY | O_NONBLOCK );
-	if ( out_mapping_pointer->file_descriptor < 0 ) {
-		woem_push(
+	if(	out_mapping_pointer->file_descriptor < 0 ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) open failed (%s)",
 			path_pointer, strerror(errno)
 		);
@@ -799,8 +815,8 @@ static int hf_file_map_initialize_posix(
 	}
 
 	struct stat file_status;
-	if ( fstat( out_mapping_pointer->file_descriptor, &file_status ) != 0 ) {
-		woem_push(
+	if(	fstat( out_mapping_pointer->file_descriptor, &file_status ) != 0 ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) getting file (%s) status failed (%s)",
 			path_pointer, strerror(errno)
 		);
@@ -808,26 +824,26 @@ static int hf_file_map_initialize_posix(
 		goto cleanup;
 	}
 
-	if ( S_ISREG( file_status.st_mode ) == 0 ) {
-		woem_push( "(hf_file_map_initialize) (%s) isn't a regular file", path_pointer );
+	if(	S_ISREG( file_status.st_mode ) == 0 ) {
+		(void) woem_push( "(hf_file_map_initialize) (%s) isn't a regular file", path_pointer );
 		error_code = HF_ERROR_NOT_A_FILE;
 		goto cleanup;
 	}
 
-	if ( file_status.st_size < 0 ) {
-		woem_push( "(hf_file_map_initialize) negative file (%s) size", path_pointer );
+	if(	file_status.st_size < 0 ) {
+		(void) woem_push( "(hf_file_map_initialize) negative file (%s) size", path_pointer );
 		error_code = HF_ERROR_STAT;
 		goto cleanup;
 	}
 
 	out_mapping_pointer->size = (size_t) file_status.st_size;
-	if ( file_status.st_size != (off_t) out_mapping_pointer->size ) {
-		woem_push("(hf_file_map_initialize) file (%s) exceed memory limits", path_pointer);
+	if(	file_status.st_size != (off_t) out_mapping_pointer->size ) {
+		(void) woem_push("(hf_file_map_initialize) file (%s) exceed memory limits", path_pointer);
 		error_code = HF_ERROR_LARGE_SIZE;
 		goto cleanup;
 	}
 
-	if ( out_mapping_pointer->size == 0 ) {
+	if(	out_mapping_pointer->size == 0 ) {
 		error_code = HF_SUCCESS;
 		goto cleanup;
 	}
@@ -836,8 +852,8 @@ static int hf_file_map_initialize_posix(
 		NULL, out_mapping_pointer->size, PROT_READ, MAP_PRIVATE,
 		out_mapping_pointer->file_descriptor, 0
 	);
-	if ( memory_mapped == MAP_FAILED ) {
-		woem_push(
+	if(	memory_mapped == MAP_FAILED ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) file (%s) map failed (%s)",
 			path_pointer, strerror(errno)
 		);
@@ -850,12 +866,13 @@ static int hf_file_map_initialize_posix(
 	return error_code;
 
 cleanup:
-	if ( close( out_mapping_pointer->file_descriptor ) != 0 ) {
-		woem_push(
+	if(	close( out_mapping_pointer->file_descriptor ) != 0 ) {
+		(void) woem_push(
 			"(hf_file_map_initialize) closing file (%s) failed (%s)",
 			path_pointer, strerror(errno)
 		);
-		if ( error_code == HF_SUCCESS ) error_code = HF_ERROR_CLOSE;
+		if(	error_code == HF_SUCCESS )
+			error_code = HF_ERROR_CLOSE;
 	}
 	out_mapping_pointer->file_descriptor = -1;
 	return error_code;
@@ -894,28 +911,28 @@ static int hf_file_get_size_seek(
 #	if defined(HF_BACKEND_FSEEKO)
 
 	off_t file_size_temporary;
-	if ( fseeko( file_pointer, 0, SEEK_END ) != 0 ) {
-		woem_push(
+	if(	fseeko( file_pointer, 0, SEEK_END ) != 0 ) {
+		(void) woem_push(
 			"(%s) end of the file (%s) failed to find", function_name_pointer, file_path_pointer
 		);
 		return HF_ERROR_SEEK;
 	}
 
 	file_size_temporary = ftello( file_pointer );
-	if ( file_size_temporary < 0 ) {
-		woem_push( "(%s) reading file size failed", function_name_pointer );
+	if(	file_size_temporary < 0 ) {
+		(void) woem_push( "(%s) reading file size failed", function_name_pointer );
 		return HF_ERROR_TELL;
 	}
 
 	*out_file_size_pointer = (uint_least64_t) file_size_temporary;
-	if ( (off_t) *out_file_size_pointer != file_size_temporary ) {
-		woem_push( "(%s) file size exceed memory limits", function_name_pointer );
+	if(	(off_t) *out_file_size_pointer != file_size_temporary ) {
+		(void) woem_push( "(%s) file size exceed memory limits", function_name_pointer );
 		return HF_ERROR_LARGE_SIZE;
 	}
 
-	if ( needed_rewind == true ) {
-		if ( fseeko( file_pointer, 0, SEEK_SET ) != 0 ) {
-			woem_push(
+	if(	needed_rewind == true ) {
+		if(	fseeko( file_pointer, 0, SEEK_SET ) != 0 ) {
+			(void) woem_push(
 				"(%s) start of the file (%s) failed to find",
 				function_name_pointer, file_path_pointer
 			);
@@ -926,8 +943,8 @@ static int hf_file_get_size_seek(
 #	else
 
 	long int file_size_temporary;
-	if ( fseek( file_pointer, 0, SEEK_END ) != 0 ) {
-		woem_push(
+	if(	fseek( file_pointer, 0, SEEK_END ) != 0 ) {
+		(void) woem_push(
 			"(%s) end of the file (%s) failed to find",
 			function_name_pointer, file_path_pointer
 		);
@@ -935,20 +952,20 @@ static int hf_file_get_size_seek(
 	}
 
 	file_size_temporary = ftell( file_pointer );
-	if ( file_size_temporary < 0 ) {
-		woem_push( "(%s) reading file size failed", function_name_pointer );
+	if(	file_size_temporary < 0 ) {
+		(void) woem_push( "(%s) reading file size failed", function_name_pointer );
 		return HF_ERROR_TELL;
 	}
 
 	*out_file_size_pointer = (uint_least64_t) file_size_temporary;
-	if ( (long int) *out_file_size_pointer != file_size_temporary ) {
-		woem_push( "(%s) file size exceed memory limits", function_name_pointer );
+	if( (long int) *out_file_size_pointer != file_size_temporary ) {
+		(void) woem_push( "(%s) file size exceed memory limits", function_name_pointer );
 		return HF_ERROR_LARGE_SIZE;
 	}
 
-	if ( needed_rewind == true ) {
-		if ( fseek( file_pointer, 0, SEEK_SET ) != 0 ) {
-			woem_push(
+	if(	needed_rewind == true ) {
+		if(	fseek( file_pointer, 0, SEEK_SET ) != 0 ) {
+			(void) woem_push(
 				"(%s) start of the file (%s) failed to find",
 				function_name_pointer, file_path_pointer
 			);
@@ -982,19 +999,19 @@ static int hf_file_get_size_status(
 		uint_least64_t * restrict out_file_size_pointer
 	)
 {
-	if ( S_ISREG( file_status_pointer->st_mode ) == 0 ) {
-		woem_push( "(%s) (%s) isn't a regular file", function_name_pointer, path_pointer );
+	if(	S_ISREG( file_status_pointer->st_mode ) == 0 ) {
+		(void) woem_push( "(%s) (%s) isn't a regular file", function_name_pointer, path_pointer );
 		return HF_ERROR_NOT_A_FILE;
 	}
 
-	if ( file_status_pointer->st_size < 0 ) {
-		woem_push( "(%s) negative file (%s) size", function_name_pointer, path_pointer );
+	if(	file_status_pointer->st_size < 0 ) {
+		(void) woem_push( "(%s) negative file (%s) size", function_name_pointer, path_pointer );
 		return HF_ERROR_STAT;
 	}
 
 	*out_file_size_pointer = (uint_least64_t) file_status_pointer->st_size;
-	if ( (off_t) *out_file_size_pointer != file_status_pointer->st_size ) {
-		woem_push( "(%s) file size exceed memory limits", function_name_pointer );
+	if(	(off_t) *out_file_size_pointer != file_status_pointer->st_size ) {
+		(void) woem_push( "(%s) file size exceed memory limits", function_name_pointer );
 		return HF_ERROR_LARGE_SIZE;
 	}
 	return HF_SUCCESS;
@@ -1022,13 +1039,13 @@ static int hf_file_close_internal(
 	assert_m( function_name_pointer	!= NULL, "No function name found"	);
 	assert_m( file_path_pointer		!= NULL, "No file path found"		);
 
-	if ( file_pointer != NULL ) {
-		if ( fclose( file_pointer ) != 0 ) {
-			woem_push(
+	if(	file_pointer != NULL ) {
+		if(	fclose( file_pointer ) != 0 ) {
+			(void) woem_push(
 				"(%s) closing file (%s) failed (%s)",
 				function_name_pointer, file_path_pointer, strerror(errno)
 			);
-			if( error_code_current == HF_SUCCESS )
+			if(	error_code_current == HF_SUCCESS )
 				return HF_ERROR_CLOSE;
 		}
 	}
@@ -1087,7 +1104,8 @@ static int hf_file_copy_windows(
 	int error_code = hf_resolve_path_windows(
 		path_pointer_source, wide_path_buffer_source, &wide_path_buffer_pointer_source
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	wchar_t wide_path_buffer_destination[HF_UNIVERSAL_WIDE_PATH_BUFFER_SIZE] =
 		HF_UNIVERSAL_PREFIX;
@@ -1098,12 +1116,14 @@ static int hf_file_copy_windows(
 		path_pointer_destination, wide_path_buffer_destination,
 		&wide_path_buffer_pointer_destination
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
-	if( CopyFileW(wide_path_buffer_pointer_source, wide_path_buffer_pointer_destination, FALSE)
-		== 0 )
+	if(	CopyFileW(
+			wide_path_buffer_pointer_source, wide_path_buffer_pointer_destination, FALSE
+		) == 0 )
 	{
-		woem_push(
+		(void) woem_push(
 			"(%s) failed to copy (%s) file to (%s) (%lu)",
 			function_name_pointer, path_pointer_source, path_pointer_destination, GetLastError()
 		);
@@ -1119,19 +1139,19 @@ static int hf_file_copy_posix(
 	)
 {
 
-	if ( hf_is_files_same( path_pointer_source, path_pointer_destination ) == true )
+	if(	hf_is_files_same( path_pointer_source, path_pointer_destination ) == true )
 		return HF_ERROR_COPY;
 
 	FILE * file_pointer_source = NULL;
 	int error_code = hf_file_open( path_pointer_source, "rb", &file_pointer_source );
-	if( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		return error_code;
 
 	FILE * file_pointer_destination = NULL;
 	error_code = hf_file_open( path_pointer_destination, "wb", &file_pointer_destination );
-	if ( error_code != HF_SUCCESS ) {
-		if( fclose( file_pointer_source ) != 0 )
-			woem_push(
+	if(	error_code != HF_SUCCESS ) {
+		if(	fclose( file_pointer_source ) != 0 )
+			(void) woem_push(
 				"(%s) source file (%s) failed to close (%s)",
 				function_name_pointer, path_pointer_source, strerror(errno)
 			);
@@ -1146,11 +1166,10 @@ static int hf_file_copy_posix(
 		(bytes_read =
 			fread(file_buffer, 1, sizeof(file_buffer), file_pointer_source)) > 0 )
 	{
-		if( fwrite(file_buffer, 1, bytes_read, file_pointer_destination)
-			!= bytes_read )
+		if(	fwrite(file_buffer, 1, bytes_read, file_pointer_destination) != bytes_read )
 		{
 			error_safed_operation = HF_ERROR_WRITE;
-			woem_push(
+			(void) woem_push(
 				"(%s) file (%s) failed to write to (%s) (%s)", function_name_pointer,
 				path_pointer_source, path_pointer_destination, strerror(errno)
 			);
@@ -1158,9 +1177,9 @@ static int hf_file_copy_posix(
 		}
 	}
 
-	if ( ferror( file_pointer_source ) != 0 ) {
+	if(	ferror( file_pointer_source ) != 0 ) {
 		error_safed_operation = HF_ERROR_READ;
-		woem_push(
+		(void) woem_push(
 			"(%s) source file (%s) failed to read (%s)",
 			function_name_pointer, path_pointer_source, strerror(errno)
 		);
@@ -1175,9 +1194,9 @@ static int hf_file_copy_posix(
 		error_safed_operation
 	);
 
-	if ( error_safed_operation != HF_SUCCESS ) {
-		if ( unlink( path_pointer_destination ) != 0 ) {
-			woem_push(
+	if(	error_safed_operation != HF_SUCCESS ) {
+		if(	unlink( path_pointer_destination ) != 0 ) {
+			(void) woem_push(
 				"(%s) failed to delete file (%s) (%s)",
 				function_name_pointer, path_pointer_destination, strerror(errno)
 			);
@@ -1214,42 +1233,42 @@ static int hf_file_seek(
 #if defined(HF_BACKEND_WINDOWS)
 
 	__int64 target_position = (__int64) position_to_read_from;
-	if ( (uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
-		woem_push(
+	if(	(uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
+		(void) woem_push(
 			"(%s) position exceeds seek limits (%s)", function_name_pointer, path_pointer
 		);
 		return HF_ERROR_LARGE_SIZE;
 	}
-	if ( _fseeki64( file_pointer, target_position, SEEK_SET ) != 0 ) {
-		woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
+	if(	_fseeki64( file_pointer, target_position, SEEK_SET ) != 0 ) {
+		(void) woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
 		return HF_ERROR_SEEK;
 	}
 
 #elif defined(HF_BACKEND_FSEEKO)
 
 	off_t target_position = (off_t) position_to_read_from;
-	if ( (uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
-		woem_push(
+	if(	(uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
+		(void) woem_push(
 			"(%s) position exceeds seek limits (%s)", function_name_pointer, path_pointer
 		);
 		return HF_ERROR_LARGE_SIZE;
 	}
-	if ( fseeko( file_pointer, target_position, SEEK_SET ) != 0 ) {
-		woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
+	if(	fseeko( file_pointer, target_position, SEEK_SET ) != 0 ) {
+		(void) woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
 		return HF_ERROR_SEEK;
 	}
 
 #else /* HF_BACKEND_STANDARD */
 
 	long int target_position = (long int) position_to_read_from;
-	if ( (uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
-		woem_push(
+	if(	(uint_least64_t) target_position != position_to_read_from || target_position < 0 ) {
+		(void) woem_push(
 			"(%s) position exceeds seek limits (%s)", function_name_pointer, path_pointer
 		);
 		return HF_ERROR_LARGE_SIZE;
 	}
-	if ( fseek( file_pointer, target_position, SEEK_SET ) != 0 ) {
-		woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
+	if(	fseek( file_pointer, target_position, SEEK_SET ) != 0 ) {
+		(void) woem_push( "(%s) failed to seek in file (%s)", function_name_pointer, path_pointer );
 		return HF_ERROR_SEEK;
 	}
 
@@ -1286,13 +1305,13 @@ static int hf_file_write_internal(
 
 	FILE * file_pointer = NULL;
 	int error_code = hf_file_open( file_path_pointer, mode_pointer, &file_pointer );
-	if( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		return error_code;
 
-	if ( length != 0 ) {
+	if(	length != 0 ) {
 		size_t bytes_written = fwrite( data_pointer, 1, length, file_pointer );
-		if ( bytes_written != length ) {
-			woem_push(
+		if(	bytes_written != length ) {
+			(void) woem_push(
 				"(%s) I/O error while writing file (%s) (%s)",
 				function_name_pointer, file_path_pointer, strerror(errno)
 			);
@@ -1334,7 +1353,8 @@ static int hf_file_open(
 	int error_code = hf_resolve_path_windows(
 		file_path_pointer, wide_path_buffer, &wide_path_buffer_pointer
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	wchar_t wide_mode_array[4] = { 0 };
 	for ( int position = 0; mode_pointer[position] != 0 && position < 3; ++position )
@@ -1352,8 +1372,8 @@ static int hf_file_open(
 
 #endif
 
-	if ( *out_file_pointer == NULL ) {
-		woem_push(
+	if(	*out_file_pointer == NULL ) {
+		(void) woem_push(
 			"(hf_file_open) opening file (%s) failed (%s)",
 			file_path_pointer, strerror(errno)
 		);
@@ -1370,7 +1390,7 @@ static int hf_file_open_stat_seek(
 	)
 {
 	int flags_to_open = -1;
-	if ( *mode_pointer == 'w' )
+	if(	*mode_pointer == 'w' )
 		flags_to_open = O_WRONLY | O_CREAT | O_TRUNC;
 	else if ( *mode_pointer == 'a' )
 		flags_to_open = O_WRONLY | O_CREAT | O_APPEND;
@@ -1382,19 +1402,19 @@ static int hf_file_open_stat_seek(
 	assert_m( flags_to_open != -1, "incorrect opening mode received" );
 
 	int file_descriptor = open( file_path_pointer, flags_to_open | O_NONBLOCK, 0666 );
-	if( file_descriptor < 0 ) {
-		woem_push(
+	if(	file_descriptor < 0 ) {
+		(void) woem_push(
 			"(hf_file_open) opening file (%s) failed (%s)", file_path_pointer, strerror(errno)
 		);
 		return HF_ERROR_OPEN;
 	}
 	*out_file_pointer = fdopen( file_descriptor, mode_pointer );
-	if ( *out_file_pointer == NULL ) {
-		woem_push(
+	if(	*out_file_pointer == NULL ) {
+		(void) woem_push(
 			"(hf_file_open) opening file (%s) failed (%s)", file_path_pointer, strerror(errno)
 		);
-		if( close( file_descriptor ) != 0 )
-			woem_push(
+		if(	close( file_descriptor ) != 0 )
+			(void) woem_push(
 				"(hf_file_open) closing file (%s) failed (%s)",
 				file_path_pointer, strerror(errno)
 			);
@@ -1434,13 +1454,14 @@ static int hf_file_open_for_read(
 	int error_code = hf_file_get_information(
 		"hf_file_open_for_read", path_pointer, &file_size_temporary, out_file_pointer
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	size_t file_size = (size_t) file_size_temporary;
-	if ( file_size_temporary != (uint_least64_t) file_size || file_size == SIZE_MAX ) {
-		woem_push("(hf_file_open_for_read) file (%s) size exceed memory limits", path_pointer);
-		if ( fclose(*out_file_pointer) != 0 ) {
-			woem_push(
+	if(	file_size_temporary != (uint_least64_t) file_size || file_size == SIZE_MAX ) {
+		(void) woem_push("(hf_file_open_for_read) file (%s) size exceed memory limits", path_pointer);
+		if(	fclose(*out_file_pointer) != 0 ) {
+			(void) woem_push(
 				"(hf_file_open_for_read) closing file (%s) failed (%s)",
 				path_pointer, strerror(errno)
 			);
@@ -1482,13 +1503,13 @@ static int hf_resolve_path_windows(
 		CP_UTF8, 0, path_pointer, -1, wide_path_buffer_pointer,
 		HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE
 	);
-	if ( wide_path_length == 0 ) {
+	if(	wide_path_length == 0 ) {
 		wide_path_length = MultiByteToWideChar(
 			CP_ACP, 0, path_pointer, -1, wide_path_buffer_pointer,
 			HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE
 		);
-		if ( wide_path_length == 0 ) {
-			woem_push(
+		if(	wide_path_length == 0 ) {
+			(void) woem_push(
 				"(hf_resolve_path_windows) failed to convert path (error %lu)", GetLastError()
 			);
 			return HF_ERROR_UTF_CONVERSION;
@@ -1500,21 +1521,21 @@ static int hf_resolve_path_windows(
 		"too long path (%d >= %d)", wide_path_length, HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE
 	);
 
-	if( wide_path_length >= MAX_PATH &&
+	if(	wide_path_length >= MAX_PATH &&
 		hf_path_has_wide_prefix( wide_path_buffer_pointer ) == false )
 	{
 		wchar_t wide_path_buffer_absolute[HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE + 1];
-		if( _wfullpath(
+		if(	_wfullpath(
 				wide_path_buffer_absolute, wide_path_buffer_pointer,
 				HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE
 			) == NULL )
 		{
-			woem_push("(hf_resolve_path_windows) resolving path failed (%s)", strerror(errno));
+			(void) woem_push("(hf_resolve_path_windows) resolving path failed (%s)", strerror(errno));
 			return HF_ERROR_PATH_IS_TOO_LONG;
 		}
 		size_t wide_path_length_absolute = wcslen( wide_path_buffer_absolute );
-		if ( wide_path_length_absolute >= HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE ) {
-			woem_push(
+		if(	wide_path_length_absolute >= HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE ) {
+			(void) woem_push(
 				"(hf_resolve_path_windows) absolute path exceeds length limits (%zu > %d)",
 				wide_path_length_absolute, HF_WIDE_PATH_BUFFER_MAXIMAL_SIZE
 			);
@@ -1522,11 +1543,11 @@ static int hf_resolve_path_windows(
 		}
 
 		size_t bytes_to_copy;
-		if ( sa_ovf_mul_size_t(
+		if(	sa_ovf_mul_size_t(
 				wide_path_length_absolute + 1, sizeof(wchar_t), &bytes_to_copy
 			) == true )
 		{
-			woem_push( "(hf_resolve_path_windows) file path is too long to handle" );
+			(void) woem_push( "(hf_resolve_path_windows) file path is too long to handle" );
 			return HF_ERROR_PATH_IS_TOO_LONG;
 		}
 		memcpy(
@@ -1535,7 +1556,7 @@ static int hf_resolve_path_windows(
 			bytes_to_copy
 		);
 		wide_path_length = (int) wide_path_length_absolute + 1;
-		if( hf_path_has_universal_naming_convention_prefix(wide_path_buffer_pointer) == false) {
+		if(	hf_path_has_universal_naming_convention_prefix(wide_path_buffer_pointer) == false ) {
 			wide_path_buffer_pointer -= HF_WIDE_PATH_PREFIX_LENGTH;
 		} else {
 			wmemcpy(
@@ -1608,7 +1629,7 @@ static int hf_file_get_information(
 	assert_m( out_file_size_pointer	!= NULL, "No place to write file size found");
 
 	*out_file_size_pointer = 0;
-	if ( out_file_pointer != NULL )
+	if(	out_file_pointer != NULL )
 		*out_file_pointer = NULL;
 
 #ifdef HF_BACKEND_WINDOWS
@@ -1619,53 +1640,55 @@ static int hf_file_get_information(
 	int error_code = hf_resolve_path_windows(
 		path_pointer, wide_path_buffer, &wide_path_buffer_pointer
 	);
-	if ( error_code != HF_SUCCESS ) return error_code;
+	if(	error_code != HF_SUCCESS )
+		return error_code;
 
 	WIN32_FILE_ATTRIBUTE_DATA file_information;
-	if( GetFileAttributesExW( wide_path_buffer_pointer, GetFileExInfoStandard, &file_information
-		) == 0)
+	if(	GetFileAttributesExW(
+			wide_path_buffer_pointer, GetFileExInfoStandard, &file_information
+		) == 0 )
 	{
-		woem_push(
+		(void) woem_push(
 			"(%s) file (%s) attributes failed to get (%lu)",
 			function_name_pointer, path_pointer, GetLastError()
 		);
 		return HF_ERROR_ATTRIBUTES;
 	}
 
-	if ( (file_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ) {
-		woem_push( "(%s) (%s) is a directory", function_name_pointer, path_pointer );
+	if(	(file_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ) {
+		(void) woem_push( "(%s) (%s) is a directory", function_name_pointer, path_pointer );
 		return HF_ERROR_NOT_A_FILE;
 	}
 
 	*out_file_size_pointer = ((uint_least64_t) file_information.nFileSizeHigh << 32 ) |
 		(uint_least64_t) file_information.nFileSizeLow;
 
-	if ( out_file_pointer != NULL ) {
+	if(	out_file_pointer != NULL ) {
 		*out_file_pointer = _wfopen( wide_path_buffer_pointer, L"rb" );
-		if ( *out_file_pointer == NULL ) {
-			woem_push(
+		if(	*out_file_pointer == NULL ) {
+			(void) woem_push(
 				"(%s) file (%s) failed to open (%s)",
 				function_name_pointer, path_pointer, strerror(errno)
 			);
 			return HF_ERROR_OPEN;
 		}
 		int file_descriptor = _fileno( *out_file_pointer );
-		if ( file_descriptor < 0 ) {
-			woem_push( "(%s) file descriptor retrieval failed", function_name_pointer );
+		if(	file_descriptor < 0 ) {
+			(void) woem_push( "(%s) file descriptor retrieval failed", function_name_pointer );
 			error_code = HF_ERROR_ATTRIBUTES;
 			goto cleanup;
 		}
 		intptr_t window_file_handle = _get_osfhandle( file_descriptor );
-		if( window_file_handle == (intptr_t) INVALID_HANDLE_VALUE) {
-			woem_push(
+		if(	window_file_handle == (intptr_t) INVALID_HANDLE_VALUE) {
+			(void) woem_push(
 				"(%s) (%s) file handle failed to get", function_name_pointer, path_pointer
 			);
 			error_code = HF_ERROR_ATTRIBUTES;
 			goto cleanup;
 		}
 		DWORD file_type = GetFileType( (HANDLE) window_file_handle );
-		if ( file_type != FILE_TYPE_DISK ) {
-			woem_push("(%s) (%s) isn't a regular file", function_name_pointer, path_pointer);
+		if(	file_type != FILE_TYPE_DISK ) {
+			(void) woem_push("(%s) (%s) isn't a regular file", function_name_pointer, path_pointer);
 			error_code = HF_ERROR_NOT_A_FILE;
 			goto cleanup;
 		}
@@ -1674,8 +1697,8 @@ static int hf_file_get_information(
 #elif defined(HF_BACKEND_STAT)
 
 	struct stat file_status;
-	if ( stat( path_pointer, &file_status ) != 0 ) {
-		woem_push(
+	if(	stat( path_pointer, &file_status ) != 0 ) {
+		(void) woem_push(
 			"(%s) getting file (%s) status failed (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
@@ -1685,50 +1708,50 @@ static int hf_file_get_information(
 	int error_code = hf_file_get_size_status(
 		function_name_pointer, path_pointer, &file_status, out_file_size_pointer
 	);
-	if( error_code != HF_SUCCESS )
+	if(	error_code != HF_SUCCESS )
 		return error_code;
 
-	if ( out_file_pointer == NULL )
+	if(	out_file_pointer == NULL )
 		return HF_SUCCESS;
 
 	int file_descriptor = open( path_pointer, O_RDONLY | O_NONBLOCK );
-	if ( file_descriptor < 0 ) {
-		woem_push(
+	if(	file_descriptor < 0 ) {
+		(void) woem_push(
 			"(%s) file (%s) failed to open (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
 		return HF_ERROR_OPEN;
 	}
 
-	if( fstat( file_descriptor, &file_status ) != 0 ) {
-		woem_push(
+	if(	fstat( file_descriptor, &file_status ) != 0 ) {
+		(void) woem_push(
 			"(%s) getting file (%s) status failed (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
-		if( close( file_descriptor ) != 0 )
-			woem_push("(%s) closing file failed (%s)", function_name_pointer, strerror(errno));
+		if(	close( file_descriptor ) != 0 )
+			(void) woem_push("(%s) closing file failed (%s)", function_name_pointer, strerror(errno));
 		return HF_ERROR_STAT;
 	}
 
 	error_code = hf_file_get_size_status(
 		function_name_pointer, path_pointer, &file_status, out_file_size_pointer
 	);
-	if ( error_code != HF_SUCCESS ) {
-		if( close( file_descriptor ) != 0 )
-			woem_push(
+	if(	error_code != HF_SUCCESS ) {
+		if(	close( file_descriptor ) != 0 )
+			(void) woem_push(
 				"(%s) closing file failed (%s)", function_name_pointer, strerror(errno)
 			);
 		return error_code;
 	}
 
 	*out_file_pointer = fdopen( file_descriptor, "rb" );
-	if ( *out_file_pointer == NULL ) {
-		woem_push(
+	if(	*out_file_pointer == NULL ) {
+		(void) woem_push(
 			"(%s) creating read stream for file (%s) failed (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
-		if( close( file_descriptor ) != 0 )
-			woem_push(
+		if(	close( file_descriptor ) != 0 )
+			(void) woem_push(
 				"(%s) closing file (%s) failed (%s)",
 				function_name_pointer, path_pointer, strerror(errno)
 			);
@@ -1738,8 +1761,8 @@ static int hf_file_get_information(
 #else
 
 	FILE * file_pointer = fopen( path_pointer, "rb" );
-	if ( file_pointer == NULL ) {
-		woem_push(
+	if(	file_pointer == NULL ) {
+		(void) woem_push(
 			"(%s) file (%s) failed to open (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
@@ -1750,9 +1773,9 @@ static int hf_file_get_information(
 		function_name_pointer, file_pointer, path_pointer, out_file_size_pointer,
 		(out_file_pointer != NULL)
 	);
-	if( error_code != HF_SUCCESS ) {
-		if ( fclose( file_pointer ) != 0 ) {
-			woem_push(
+	if(	error_code != HF_SUCCESS ) {
+		if(	fclose( file_pointer ) != 0 ) {
+			(void) woem_push(
 				"(%s) closing file (%s) failed (%s)",
 				function_name_pointer, path_pointer, strerror(errno)
 			);
@@ -1760,10 +1783,10 @@ static int hf_file_get_information(
 		return error_code;
 	}
 
-	if ( out_file_pointer != NULL ) {
+	if(	out_file_pointer != NULL ) {
 		*out_file_pointer = file_pointer;
 	} else if ( fclose( file_pointer ) != 0 ) {
-		woem_push(
+		(void) woem_push(
 			"(%s) closing file (%s) failed (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
@@ -1776,8 +1799,8 @@ static int hf_file_get_information(
 
 #ifdef HF_BACKEND_WINDOWS
 cleanup:
-	if ( fclose( *out_file_pointer ) != 0 ) {
-		woem_push(
+	if(	fclose( *out_file_pointer ) != 0 ) {
+		(void) woem_push(
 			"(%s) closing file (%s) failed (%s)",
 			function_name_pointer, path_pointer, strerror(errno)
 		);
@@ -1797,7 +1820,7 @@ static bool hf_is_files_same(
 
 	struct stat file_status_first, file_status_second;
 
-	if( stat( path_pointer_first, &file_status_first ) != 0 ||
+	if(	stat( path_pointer_first, &file_status_first ) != 0 ||
 		stat( path_pointer_second,&file_status_second) != 0 )
 		return false;
 

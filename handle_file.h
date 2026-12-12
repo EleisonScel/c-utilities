@@ -35,8 +35,8 @@
 
 #pragma once
 
-#ifndef HANDLE_FILE_H
-#define HANDLE_FILE_H
+#ifndef ELEISON_SCEL_C_UTILITIES_HANDLE_FILE_H
+#define ELEISON_SCEL_C_UTILITIES_HANDLE_FILE_H
 
 #	include <stdint.h>	/* uint_least64_t	*/
 #	include <stddef.h>	/* size_t			*/
@@ -74,7 +74,7 @@ struct HF_File_Mapping {
  * > 0					- wrong parameters, open, path conversion/resolution, extra large size
  *							map creation failed
  */
-int hf_file_map_initialize( struct HF_File_Mapping * restrict out_mapping_pointer, const char * restrict path_pointer );
+int hf_file_map_initialize(struct HF_File_Mapping * restrict out_mapping_pointer, const char * restrict path_pointer);
 /* Function:
  * unmap a file from memory and close its handles
  *
@@ -86,7 +86,7 @@ int hf_file_map_initialize( struct HF_File_Mapping * restrict out_mapping_pointe
  * < 0				- failed to close or unmap a file
  * > 0				- wrong parameters
  */
-int hf_file_map_deinitialize( struct HF_File_Mapping * restrict mapping_pointer );
+int hf_file_map_deinitialize(struct HF_File_Mapping * restrict mapping_pointer);
 #	endif /* HF_ADD_MEMORY_MAP */
 
 /* Function:
@@ -99,7 +99,7 @@ int hf_file_map_deinitialize( struct HF_File_Mapping * restrict mapping_pointer 
  * true			- file exists
  * false		- failed to find a file
  */
-bool hf_file_is_exists( const char * restrict path_pointer );
+bool hf_file_is_exists(const char * restrict path_pointer);
 /* Function:
  * read a file into a heap-allocated buffer
  *
@@ -115,7 +115,7 @@ bool hf_file_is_exists( const char * restrict path_pointer );
  * -1				- failed to close a file
  * > 0				- wrong parameters, read, save failed
  */
-int hf_file_read( const char * restrict path_pointer, char * restrict * restrict out_data_pointer, size_t * restrict length_pointer );
+int hf_file_read(const char * restrict path_pointer, char * restrict * restrict out_data_pointer, size_t * restrict length_pointer);
 /* Function:
  * copy a file from source to destination
  *
@@ -129,7 +129,7 @@ int hf_file_read( const char * restrict path_pointer, char * restrict * restrict
  * > 0						- wrong parameters, open source/destination, read, write,
  *								copy failed, source equal destination
  */
-int hf_file_copy( const char * restrict path_pointer_source, const char * restrict path_pointer_destination );
+int hf_file_copy(const char * restrict path_pointer_source, const char * restrict path_pointer_destination);
 /* Function:
  * write data to a file (overwrites existing content)
  *
@@ -143,7 +143,7 @@ int hf_file_copy( const char * restrict path_pointer_source, const char * restri
  * -1			- failed to close a file
  * > 0			- wrong parameters, open, write, path conversion/resolution
  */
-int hf_file_write( const char * restrict path_pointer, const char * restrict data_pointer, size_t length );
+int hf_file_write(const char * restrict path_pointer, const char * restrict data_pointer, size_t length);
 /* Function:
  * append data to the end of a file
  *
@@ -157,7 +157,7 @@ int hf_file_write( const char * restrict path_pointer, const char * restrict dat
  * -1			- file closure failed
  * > 0			- wrong parameters, open, write, path conversion/resolution
  */
-int hf_file_append( const char * restrict path_pointer, const char * restrict data_pointer, size_t length );
+int hf_file_append(const char * restrict path_pointer, const char * restrict data_pointer, size_t length);
 /* Function:
  * delete a file
  *
@@ -169,7 +169,7 @@ int hf_file_append( const char * restrict path_pointer, const char * restrict da
  * -1			- file closure failed
  * > 0			- wrong parameters, path conversion/resolution, deletion failed
  */
-int hf_file_delete( const char * restrict path_pointer );
+int hf_file_delete(const char * restrict path_pointer);
 /* Function:
  * get the size of a file
  *
@@ -182,7 +182,7 @@ int hf_file_delete( const char * restrict path_pointer );
  * -1				- file closure failed
  * > 0				- wrong parameters, path conversion/resolution, extra large size, not a file
  */
-int hf_file_size_get( const char * restrict path_pointer, uint_least64_t * restrict out_size_pointer );
+int hf_file_size_get(const char * restrict path_pointer, uint_least64_t * restrict out_size_pointer);
 /* Function:
  * rename or move a file
  *
@@ -196,7 +196,7 @@ int hf_file_size_get( const char * restrict path_pointer, uint_least64_t * restr
  * > 0				- wrong parameters, path conversion/resolution, move/rename,
  *						cross-device copy/delete failed
  */
-int hf_file_rename_move( const char * restrict path_pointer_old, const char * restrict path_pointer_new );
+int hf_file_rename_move(const char * restrict path_pointer_old, const char * restrict path_pointer_new);
 /* Function:
  * read a chunk of data from a file at a specific position into a provided buffer
  *
@@ -212,7 +212,7 @@ int hf_file_rename_move( const char * restrict path_pointer_old, const char * re
  * -1						- file closure failed
  * > 0						- wrong parameters, open, seek, read, path conversion/resolution failed
  */
-int hf_file_chunk_read( const char * restrict path_pointer, char * restrict data_pointer, size_t to_read_amount, uint_least64_t position_to_read_from, size_t * restrict out_read_amount_pointer );
+int hf_file_chunk_read(const char * restrict path_pointer, char * restrict data_pointer, size_t to_read_amount, uint_least64_t position_to_read_from, size_t * restrict out_read_amount_pointer);
 /* Function:
  * write a chunk of data to a file at a specific position
  *
@@ -229,6 +229,6 @@ int hf_file_chunk_read( const char * restrict path_pointer, char * restrict data
  * > 0							- wrong parameters, seek, write, path conversion/resolution,
  *									open failed
  */
-int hf_file_chunk_write( const char * restrict path_pointer, const char * restrict data_pointer, size_t to_write_amount, uint_least64_t position_to_write_from, size_t * out_written_amount_pointer );
+int hf_file_chunk_write(const char * restrict path_pointer, const char * restrict data_pointer, size_t to_write_amount, uint_least64_t position_to_write_from, size_t * out_written_amount_pointer);
 
-#endif /* HANDLE_FILE_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_HANDLE_FILE_H */
