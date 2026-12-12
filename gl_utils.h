@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef GL_UTILS_H
-#define GL_UTILS_H
+#ifndef ELEISON_SCEL_C_UTILITIES_GL_UTILS_H
+#define ELEISON_SCEL_C_UTILITIES_GL_UTILS_H
 
 #	include <stdbool.h> /* bool */
 
@@ -39,7 +39,7 @@ static inline void gl_errors_clean(void) {
  * true					- no errors found
  * false				- an error found
  */
-bool gl_errors_check( const char * restrict function_name_pointer );
+bool gl_errors_check(const char * restrict function_name_pointer);
 
 /* Function:
  * get description of some OpenGL error code
@@ -50,6 +50,6 @@ bool gl_errors_check( const char * restrict function_name_pointer );
  * Returns:
  * string				- error description
  */
-const char * gl_get_error_string( GLenum gl_error_code );
+const char * gl_get_error_string(GLenum gl_error_code);
 
-#endif /* GL_UTILS_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_GL_UTILS_H */

@@ -20,16 +20,14 @@
 
 #include <stdbool.h>
 
-bool gl_errors_check(
-		const char * restrict function_name_pointer
-	)
-{
+bool gl_errors_check(const char * restrict function_name_pointer) {
 	assert_m( function_name_pointer != NULL, "No function name specified" );
 
 	GLenum gl_error_code = glGetError();
-	if ( gl_error_code == GL_NO_ERROR ) return true;
+	if(	gl_error_code == GL_NO_ERROR )
+		return true;
 
-	woem_push(
+	(void) woem_push(
 		"(%s): %s", (function_name_pointer != NULL) ?
 			function_name_pointer : "gl_errors_check", gl_get_error_string( gl_error_code )
 	);
@@ -37,17 +35,18 @@ bool gl_errors_check(
 	return false;
 }
 
-const char * gl_get_error_string( GLenum gl_error_code ) {
+const char * gl_get_error_string(GLenum gl_error_code) {
 	switch( gl_error_code ) {
 		case GL_NO_ERROR:
 			return "(GL_NO_ERROR) No error has been recorded";
 		case GL_INVALID_ENUM:
-			return "(GL_INVALID_ENUM) An unacceptable value is specified for an enumerated argument";
+			return	"(GL_INVALID_ENUM) "
+					"An unacceptable value is specified for an enumerated argument";
 		case GL_INVALID_VALUE:
 			return "(GL_INVALID_VALUE) A numeric argument is out of range";
 		case GL_INVALID_OPERATION:
-			return
-				"(GL_INVALID_OPERATION) The specified operation is not allowed in the current state";
+			return	"(GL_INVALID_OPERATION) "
+					"The specified operation is not allowed in the current state";
 		case GL_INVALID_FRAMEBUFFER_OPERATION:
 			return "(GL_INVALID_FRAMEBUFFER_OPERATION) The framebuffer object is not complete";
 		case GL_OUT_OF_MEMORY:
