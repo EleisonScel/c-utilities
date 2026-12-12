@@ -27,7 +27,7 @@
  * result_pointer	- pointer to store the sum
  *
  * Returns:
- * true				- overflow occurred, result pointer is NULL
+ * true				- overflow occurred, result value is unspecified
  * false			- addition completed successfully
  */
 
