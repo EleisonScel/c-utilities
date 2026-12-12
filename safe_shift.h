@@ -38,10 +38,11 @@
 
 #pragma once
 
-#ifndef SAFE_SHIFT_H
-#define SAFE_SHIFT_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_SHIFT_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_SHIFT_H
 
-#	include "assert_m.h"	/* assert_check_m	*/
+#	include "assert_m.h"	/* assert_check_m		*/
+#	include "preprocessor.h"/* PP_STANDARD_C_VERSION*/
 
 #	include <stdint.h>		/* uint8_t			*/
 #	include <stddef.h>		/* size_t			*/
@@ -62,21 +63,22 @@
 #		error "UINTMAX_MAX is not defined. A C99 compliant compiler is required."
 #	endif
 
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L 
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 #		if PTRDIFF_MAX < 32767
 #			error "ptrdiff_t must be at least 16 bits C23"
 #		endif
 #	else
 #		if PTRDIFF_MAX < 65535
-#			error "ptrdiff_t must be at least 17 bits C99-C17"
+#			error "ptrdiff_t must be at least 17 bits when C23 is not confirmed"
 #		endif
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
+
 static_assert_m( SIZE_MAX	>= 65535u,					"size_t must be at least 16 bits"	);
 static_assert_m( INTMAX_MAX	>= 0x7FFFFFFFFFFFFFFFLL,	"intmax_t must be at least 64 bits"	);
 static_assert_m( UINTMAX_MAX>= 0xFFFFFFFFFFFFFFFFULL,	"uintmax_t must be at least 64 bits");
 
 /* check if we have wide unsigned type for ptrdiff_t */
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 #		if defined(UINT64_MAX) && PTRDIFF_WIDTH == 64
 #			define SA_SAFE_PTRDIFF_UNSIGNED uint64_t
 #		elif PTRDIFF_WIDTH == UINT_LEAST64_WIDTH
@@ -148,9 +150,9 @@ static_assert_m( UINTMAX_MAX>= 0xFFFFFFFFFFFFFFFFULL,	"uintmax_t must be at leas
 #		else
 #			define SA_SAFE_PTRDIFF_UNSIGNED uintmax_t 
 #		endif /* PTRDIFF_MAX */
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 #		if (defined(INT64_MAX)		&& PTRDIFF_WIDTH == 64)								||\
 			(defined(INT32_MAX)		&& PTRDIFF_WIDTH == 32)								||\
 			(defined(INT16_MAX)		&& PTRDIFF_WIDTH == 16)								||\
@@ -181,7 +183,7 @@ static_assert_m(
 #		else
 #			define SA_SAFE_PTRDIFF_WIDTH_MATCHES 0
 #		endif /* PTRDIFF_MAX == ... */
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 #	if defined(INT8_MAX) && defined(UINT8_MAX)
 static inline bool sa_safe_shl_int8_t(
@@ -194,7 +196,7 @@ static inline bool sa_safe_shl_int8_t(
 
 	uint8_t value_unsigned = (uint8_t)((uint8_t) value_original << bits_shift_amount);
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		int8_t	value_signed;
@@ -213,7 +215,7 @@ static inline bool sa_safe_shl_int8_t(
 		*result_pointer = (int8_t) value_unsigned;
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -244,7 +246,7 @@ static inline bool sa_safe_shl_int16_t(
 
 	uint16_t value_unsigned = (uint16_t)((uint16_t) value_original << bits_shift_amount);
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		int16_t	value_signed;
@@ -263,7 +265,7 @@ static inline bool sa_safe_shl_int16_t(
 		*result_pointer = (int16_t) value_unsigned;
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -294,7 +296,7 @@ static inline bool sa_safe_shl_int32_t(
 
 	uint32_t value_unsigned = (uint32_t)((uint32_t) value_original << bits_shift_amount);
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		int32_t	value_signed;
@@ -313,7 +315,7 @@ static inline bool sa_safe_shl_int32_t(
 		*result_pointer = (int32_t) value_unsigned;
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -344,7 +346,7 @@ static inline bool sa_safe_shl_int64_t(
 
 	uint64_t value_unsigned = (uint64_t)((uint64_t) value_original << bits_shift_amount);
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		int64_t	value_signed;
@@ -363,7 +365,7 @@ static inline bool sa_safe_shl_int64_t(
 		*result_pointer = (int64_t) value_unsigned;
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -419,7 +421,7 @@ static inline bool sa_safe_shl_ptrdiff_t(
 		*result_pointer = (ptrdiff_t) result_mask;
 	}
 
-#		elif defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		elif PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		ptrdiff_t					value_signed;
@@ -454,7 +456,7 @@ static inline bool sa_safe_shl_intmax_t(
 
 	uintmax_t value_unsigned = (uintmax_t)((uintmax_t) value_original << bits_shift_amount);
 
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		intmax_t	value_signed;
@@ -473,7 +475,7 @@ static inline bool sa_safe_shl_intmax_t(
 		*result_pointer = (intmax_t) value_unsigned;
 	}
 
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -501,7 +503,7 @@ static inline bool sa_safe_shl_intptr_t(
 
 	uintptr_t value_unsigned = (uintptr_t)((uintptr_t) value_original << bits_shift_amount);
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	union {
 		intptr_t	value_signed;
@@ -520,7 +522,7 @@ static inline bool sa_safe_shl_intptr_t(
 		*result_pointer = (intptr_t) value_unsigned;
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -549,7 +551,7 @@ static inline bool sa_safe_shr_int8_t(
 		bits_shift_amount >= 8 )
 		return true;
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -569,7 +571,7 @@ static inline bool sa_safe_shr_int8_t(
 		}
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -598,7 +600,7 @@ static inline bool sa_safe_shr_int16_t(
 		bits_shift_amount >= 16 )
 		return true;
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -618,7 +620,7 @@ static inline bool sa_safe_shr_int16_t(
 		}
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -647,7 +649,7 @@ static inline bool sa_safe_shr_int32_t(
 		bits_shift_amount >= 32 )
 		return true;
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -667,7 +669,7 @@ static inline bool sa_safe_shr_int32_t(
 		}
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -696,7 +698,7 @@ static inline bool sa_safe_shr_int64_t(
 		bits_shift_amount >= 64 )
 		return true;
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -716,7 +718,7 @@ static inline bool sa_safe_shr_int64_t(
 		}
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -744,7 +746,7 @@ static inline bool sa_safe_shr_ptrdiff_t(
 		bits_shift_amount >= sizeof(ptrdiff_t) * CHAR_BIT )
 		return true;
 
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -773,7 +775,7 @@ static inline bool sa_safe_shr_ptrdiff_t(
 
 	}
 
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -786,7 +788,7 @@ static inline bool sa_safe_shr_intmax_t(
 		bits_shift_amount >= sizeof(intmax_t) * CHAR_BIT )
 		return true;
 
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#	if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -806,7 +808,7 @@ static inline bool sa_safe_shr_intmax_t(
 		}
 	}
 
-#	endif /* __STDC_VERSION__ == 202311L */
+#	endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -833,7 +835,7 @@ static inline bool sa_safe_shr_intptr_t(
 		bits_shift_amount >= sizeof(intptr_t) * CHAR_BIT )
 		return true;
 
-#		if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) == 202311L
+#		if PP_STANDARD_C_VERSION == PP_STANDARD_C_2023
 
 	*result_pointer = value_original >> bits_shift_amount;
 
@@ -853,7 +855,7 @@ static inline bool sa_safe_shr_intptr_t(
 		}
 	}
 
-#		endif /* __STDC_VERSION__ == 202311L */
+#		endif /* PP_STANDARD_C_VERSION == PP_STANDARD_C_2023 */
 
 	return false;
 }
@@ -873,4 +875,4 @@ static inline bool sa_safe_shr_uintptr_t(
 }
 #	endif /* UINTPTR_MAX */
 
-#endif /* SAFE_SHIFT_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_SHIFT_H */
