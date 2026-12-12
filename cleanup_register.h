@@ -15,8 +15,8 @@
 
 #pragma once
 
-#ifndef CLEANUP_REGISTER_H
-#define CLEANUP_REGISTER_H
+#ifndef ELEISON_SCEL_C_UTILITIES_CLEANUP_REGISTER_H
+#define ELEISON_SCEL_C_UTILITIES_CLEANUP_REGISTER_H
 
 /* Function:
  * register a cleanup function, its argument or both as an exit callback
@@ -27,4 +27,4 @@
  */
 void cr_register_cleanup_wrapper( void (*function_pointer)(void *), void * restrict argument_pointer );
 
-#endif /* CLEANUP_REGISTER_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_CLEANUP_REGISTER_H */
