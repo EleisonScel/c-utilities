@@ -30,7 +30,7 @@ static void da_dynamic_array_restore_all(const struct DA_Dynamic_Array_List * re
 
 bool da_dynamic_array_shrink(
 		void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer,
-		size_t amount, size_t base_amount
+		size_t capacity_desired, size_t capacity_minimal
 	)
 {
 	if(	assert_check_m( item_size		!= 0,	"Element size can not be zero"	) == false ||
@@ -38,11 +38,11 @@ bool da_dynamic_array_shrink(
 		assert_check_m( capacity_pointer!= NULL,"Capacity isn't found"			) == false)
 		return false;
 
-	if(	amount >= *capacity_pointer || base_amount >= *capacity_pointer )
+	if(	capacity_desired >= *capacity_pointer || capacity_minimal >= *capacity_pointer )
 		return true;
 
-	if(	amount < base_amount )
-		amount = base_amount;
+	if(	capacity_desired < capacity_minimal )
+		capacity_desired = capacity_minimal;
 
 	void * current_data_pointer = NULL;
 	memcpy(
@@ -50,19 +50,21 @@ bool da_dynamic_array_shrink(
 		data_pointer,
 		sizeof( data_pointer )
 	);
-	if(	amount == 0 ) {
+	if(	capacity_desired == 0 ) {
 		free( current_data_pointer );
-		current_data_pointer	= NULL;
+		current_data_pointer = NULL;
+
 		memcpy(
 			data_pointer,
 			&current_data_pointer,
 			sizeof( current_data_pointer )
 		);
-		*capacity_pointer		= amount;
+		*capacity_pointer = capacity_desired;
+
 		return true;
 	}
 
-	void * new_pointer = realloc( current_data_pointer, amount * item_size );
+	void * new_pointer = realloc( current_data_pointer, capacity_desired * item_size );
 	if(	new_pointer == NULL )
 		return false;
 
@@ -71,37 +73,39 @@ bool da_dynamic_array_shrink(
 		&new_pointer,
 		sizeof( new_pointer )
 	);
-	*capacity_pointer	= amount;
+	*capacity_pointer = capacity_desired;
 
 	return true;
 }
 
 bool da_dynamic_array_ensure_capacity(
 		void * restrict data_pointer, size_t item_size, size_t * restrict capacity_pointer,
-		size_t needed, size_t base_amount
+		size_t capacity_minimal, size_t capacity_desired
 	)
 {
 	if(	assert_check_m( item_size != 0, "Element size can not be zero"	) == false ||
 		assert_check_m( data_pointer	!= NULL, "No array found"		) == false ||
 		assert_check_m( capacity_pointer!= NULL, "Capacity isn't found"	) == false ||
 		assert_check_m(
-			*capacity_pointer > 0 || base_amount > 0,"Base amount and capacity are both zero"
+			*capacity_pointer > 0 || capacity_desired > 0,
+			"Desired and minimal capacity are both zero"
 		) == false )
 		return false;
 
-	if(	needed <= *capacity_pointer )
+	if(	capacity_minimal <= *capacity_pointer )
 		return true;
 
 	const size_t capacity_maximal = SIZE_MAX / item_size;
-	if(	needed > capacity_maximal )
+	if(	capacity_minimal > capacity_maximal )
 		return false;
 
 	const size_t capacity_target = (*capacity_pointer != 0)
 		? *capacity_pointer + (*capacity_pointer >> 1)
-		: base_amount;
+		: capacity_desired;
+
 	size_t capacity_new = cv_clamp_size_t(
 		capacity_target,
-		needed,
+		capacity_minimal,
 		capacity_maximal
 	);
 
@@ -114,8 +118,8 @@ bool da_dynamic_array_ensure_capacity(
 
 	void * new_pointer = realloc( current_data_pointer, capacity_new * item_size );
 	if(	new_pointer == NULL ) {
-		if(	capacity_new != needed ) {
-			capacity_new = needed;
+		if(	capacity_new != capacity_minimal ) {
+			capacity_new = capacity_minimal;
 			/* overflow check is omitted here because capacity_new <= capacity_maximal */
 			new_pointer = realloc( current_data_pointer, capacity_new * item_size );
 			if(	new_pointer == NULL ) return false;
@@ -123,9 +127,9 @@ bool da_dynamic_array_ensure_capacity(
 	}
 
 	memcpy(
-			data_pointer,
-			&new_pointer,
-			sizeof( new_pointer )
+		data_pointer,
+		&new_pointer,
+		sizeof( new_pointer )
 	);
 	*capacity_pointer	= capacity_new;
 
@@ -134,18 +138,18 @@ bool da_dynamic_array_ensure_capacity(
 
 bool da_dynamic_array_ensure_capacity_list(
 		const struct DA_Dynamic_Array_List * restrict list_pointer, size_t list_amount,
-		size_t * restrict capacity_pointer, size_t needed, size_t base_amount
+		size_t * restrict capacity_pointer, size_t capacity_minimal, size_t capacity_desired
 	)
 {
 	if(	assert_check_m( list_pointer	!= NULL, "No arrays found" 					) == false ||
 		assert_check_m( capacity_pointer!= NULL, "Capacity isn't found"				) == false ||
 		assert_check_m( list_amount > 0, "Arrays to check shall be positive amount"	) == false ||
 		assert_check_m(
-			*capacity_pointer > 0 || base_amount > 0, "Base amount and capacity are both zero"
+			*capacity_pointer > 0 || capacity_desired > 0, "Base amount and capacity are both zero"
 		) == false )
 		return false;
 
-	if(	needed <= *capacity_pointer )
+	if(	capacity_minimal <= *capacity_pointer )
 		return true;
 
 	size_t capacity_maximal = SIZE_MAX;
@@ -158,7 +162,7 @@ bool da_dynamic_array_ensure_capacity_list(
 
 		const size_t capacity_maximal_current =
 			SIZE_MAX / list_pointer[capacity_check_i].item_size;
-		if(	needed > capacity_maximal_current )
+		if(	capacity_minimal > capacity_maximal_current )
 			return false;
 		if(	capacity_maximal_current < capacity_maximal )
 			capacity_maximal = capacity_maximal_current;
@@ -166,10 +170,10 @@ bool da_dynamic_array_ensure_capacity_list(
 
 	const size_t capacity_target = (*capacity_pointer != 0)
 		? *capacity_pointer + (*capacity_pointer >> 1)
-		: base_amount;
+		: capacity_desired;
 
 	size_t capacity_new[2] = {
-		cv_clamp_size_t(capacity_target, needed, capacity_maximal), needed
+		cv_clamp_size_t(capacity_target, capacity_minimal, capacity_maximal), capacity_minimal
 	};
 	size_t tries = (capacity_new[0] == capacity_new[1]) ? 1 : 2;
 	for(size_t try_index = 0; try_index < tries; ++try_index )
