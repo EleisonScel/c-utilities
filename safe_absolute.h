@@ -32,8 +32,8 @@
 
 #pragma once
 
-#ifndef SAFE_ABSOLUTE_H
-#define SAFE_ABSOLUTE_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_ABSOLUTE_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_ABSOLUTE_H
 
 #	include "assert_m.h"	/* assert_check_m	*/
 #	include "safe_negate.h"	/* sa_ovf_neg_int8_t*/
@@ -129,4 +129,4 @@ static inline bool sa_ovf_abs_intptr_t( intptr_t original_value, intptr_t * resu
 }
 #	endif /* INTPTR_MIN */
 
-#endif /* SAFE_ABSOLUTE_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_ABSOLUTE_H */
