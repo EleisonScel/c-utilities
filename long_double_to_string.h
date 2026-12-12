@@ -22,8 +22,8 @@
  * Portable conversion of long double to a decimal string in scientific notation
  */
 
-#ifndef LONG_DOUBLE_TO_STRING_H
-#define LONG_DOUBLE_TO_STRING_H
+#ifndef ELEISON_SCEL_C_UTILITIES_LONG_DOUBLE_TO_STRING_H
+#define ELEISON_SCEL_C_UTILITIES_LONG_DOUBLE_TO_STRING_H
 
 #	include "assert_m.h"/* static_assert_m	*/
 
@@ -288,4 +288,4 @@ static_assert_m(
  */
 size_t ldts_long_double_to_string_static(char buffer_array[static restrict LDTS_LIMIT_LONG_DOUBLE_BUFFER], long double value);
 
-#endif /* LONG_DOUBLE_TO_STRING_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_LONG_DOUBLE_TO_STRING_H */
