@@ -33,28 +33,24 @@
 
 #pragma once
 
-#ifndef SAFE_ADDITION_H
-#define SAFE_ADDITION_H
+#ifndef ELEISON_SCEL_C_UTILITIES_SAFE_ADDITION_H
+#define ELEISON_SCEL_C_UTILITIES_SAFE_ADDITION_H
 
-#	include "assert_m.h"/* assert_check_m */
+#	include "assert_m.h"	/* assert_check_m		*/
+#	include "preprocessor.h"/* PP_STANDARD_C_CURRENT*/
 
 #	include <stdint.h>	/* uint8_t	*/
 #	include <stddef.h>	/* size_t	*/
 #	include <stdbool.h>	/* bool		*/
 
-#	ifndef __has_builtin
-#		define __has_builtin(x) 0
-#	endif
-
-#	if defined(__STDC_VERSION__) && (__STDC_VERSION__ + 0L) >= 202311L &&\
-		defined(__has_include) && __has_include(<stdckdint.h>)
+#	if PP_STANDARD_C_CURRENT == PP_STANDARD_C_2023 && PP_HAS_INCLUDE(<stdckdint.h>)
 #		define SA_SAFE_HAS_OVERFLOW_ADDITION_STANDARD 1
 #		include <stdckdint.h>
 #	else
 #		define SA_SAFE_HAS_OVERFLOW_ADDITION_STANDARD 0
 #	endif /* stdckdint.h */
 
-#	if (__has_builtin(__builtin_add_overflow) != 0)
+#	if PP_HAS_BUILTIN(__builtin_add_overflow)
 #		define SA_SAFE_HAS_OVERFLOW_ADDITION_BUILTIN 1
 #	else
 #		define SA_SAFE_HAS_OVERFLOW_ADDITION_BUILTIN 0
@@ -455,4 +451,4 @@ static inline bool sa_ovf_add_intptr_t(
 }
 #	endif /* INTPTR_MAX */
 
-#endif /* SAFE_ADDITION_H */
+#endif /* ELEISON_SCEL_C_UTILITIES_SAFE_ADDITION_H */
