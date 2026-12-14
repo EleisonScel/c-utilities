@@ -42,11 +42,8 @@
 #	else
 #		error "Memory mapping isn't available, remove HF_ADD_MEMORY_MAP"
 #	endif /* _WIN32 || _POSIX_C_SOURCE */
-
 #else
-
 #		define HF_MEMORY_MAP_NEEDED 0
-
 #endif /* HF_ADD_MEMORY_MAP */
 
 enum {
@@ -101,17 +98,21 @@ enum {
 #	define HF_BACKEND_STANDARD
 #endif /* HF_BACKEND_<type> */
 
+#if HF_MEMORY_MAP_NEEDED == 1 && defined(HF_BACKEND_STANDARD)
+#	error "Memory mapping isn't supported by standard backend, remove HF_ADD_MEMORY_MAP"
+#endif
+
 #if defined(HF_BACKEND_WINDOWS)
 
 #	ifndef HF_ADD_MEMORY_MAP
 #		define WIN32_LEAN_AND_MEAN
 #		define NOMINMAX
 #		include <windows.h>	/* GetFileAttributesExW	*/
-#	endif /* _WIN32 */
+#	endif /* HF_ADD_MEMORY_MAP */
 
-#ifndef INTPTR_MAX
-#	error "intptr_t isn't defined; it is required for safe Windows file type checking"
-#endif
+#	ifndef INTPTR_MAX
+#		error "intptr_t isn't defined; it is required for safe Windows file type checking"
+#	endif
 
 #	include <wchar.h>	/* wchar_t				*/
 #	include <io.h>		/* _wfopen				*/
@@ -160,7 +161,6 @@ static_assert_m(
 #endif /* HF_BACKEND_WINDOWS */
 
 #if (HF_MEMORY_MAP_NEEDED == 1)
-
 #	ifndef _WIN32
 #		include <sys/stat.h>/* fstat*/
 #		include <sys/mman.h>/* mmap */
@@ -191,11 +191,12 @@ static int hf_file_copy_internal(const char * restrict function_name_pointer, co
 static int hf_file_close_internal(const char * restrict function_name_pointer, FILE * file_pointer, const char * restrict file_path_pointer, int error_code_current);
 static int hf_file_write_internal(const char * restrict file_path_pointer, const char * restrict data_pointer, size_t length, const char * restrict mode_pointer, const char * restrict function_name_pointer);
 static int hf_file_get_information(const char * restrict function_name_pointer, const char * restrict path_pointer, uint_least64_t * restrict out_file_size_pointer, FILE * restrict * restrict out_file_pointer);
+
 #ifdef HF_BACKEND_WINDOWS
-static int hf_file_copy_windows(const char * restrict function_name_pointer, const char * restrict path_pointer_source,const char * restrict path_pointer_destination);
-static int hf_resolve_path_windows(const char * restrict path_pointer, wchar_t * restrict wide_path_pointer, wchar_t * restrict * restrict out_wide_path_pointer);
 static bool hf_path_has_wide_prefix(const wchar_t path_array[static 4]);
 static bool hf_path_has_universal_naming_convention_prefix(const wchar_t path_array[static 2]);
+static int hf_file_copy_windows(const char * restrict function_name_pointer, const char * restrict path_pointer_source,const char * restrict path_pointer_destination);
+static int hf_resolve_path_windows(const char * restrict path_pointer, wchar_t * restrict wide_path_pointer, wchar_t * restrict * restrict out_wide_path_pointer);
 #else
 static bool hf_is_files_same(const char * restrict path_pointer_first, const char * restrict path_pointer_second);
 static int hf_file_copy_posix(const char * restrict function_name_pointer, const char * restrict path_pointer_source,const char * restrict path_pointer_destination);
@@ -268,7 +269,7 @@ cleanup:
 		if(	out_data_pointer != NULL )
 			*out_data_pointer = NULL;
 
-		if(	length_pointer )
+		if(	length_pointer != NULL )
 			*length_pointer = 0;
 	}
 	error_code = hf_file_close_internal(
@@ -301,8 +302,7 @@ static int hf_file_heap_truncate(
 		free( *out_text_pointer );
 		*out_text_pointer = NULL;
 	} else {
-		char * temporary_pointer = NULL;
-		temporary_pointer = realloc( *out_text_pointer, total_read_bytes + 1 );
+		char * temporary_pointer = realloc( *out_text_pointer, total_read_bytes + 1 );
 		if(	temporary_pointer != NULL )
 			*out_text_pointer = temporary_pointer;
 	}
@@ -1683,17 +1683,19 @@ static int hf_file_get_information(
 			error_code = HF_ERROR_ATTRIBUTES;
 			goto cleanup;
 		}
-		intptr_t window_file_handle = _get_osfhandle( file_descriptor );
-		if(	window_file_handle == (intptr_t) INVALID_HANDLE_VALUE) {
+		intptr_t windows_file_handle = _get_osfhandle( file_descriptor );
+		if(	windows_file_handle == (intptr_t) INVALID_HANDLE_VALUE) {
 			(void) woem_push(
 				"(%s) (%s) file handle failed to get", function_name_pointer, path_pointer
 			);
 			error_code = HF_ERROR_ATTRIBUTES;
 			goto cleanup;
 		}
-		DWORD file_type = GetFileType( (HANDLE) window_file_handle );
+		DWORD file_type = GetFileType( (HANDLE) windows_file_handle );
 		if(	file_type != FILE_TYPE_DISK ) {
-			(void) woem_push("(%s) (%s) isn't a regular file", function_name_pointer, path_pointer);
+			(void) woem_push(
+				"(%s) (%s) isn't a regular file", function_name_pointer, path_pointer
+			);
 			error_code = HF_ERROR_NOT_A_FILE;
 			goto cleanup;
 		}
@@ -1835,8 +1837,11 @@ static bool hf_is_files_same(
 
 #	else
 
-	if (*path_pointer_first == '.' && *(path_pointer_first + 1) == '/') path_pointer_first += 2;
-	if (*path_pointer_second== '.' && *(path_pointer_second+ 1) == '/') path_pointer_second+= 2;
+	if(	*path_pointer_first == '.' && *(path_pointer_first + 1) == '/' )
+		path_pointer_first += 2;
+
+	if(	*path_pointer_second== '.' && *(path_pointer_second+ 1) == '/' )
+		path_pointer_second+= 2;
 
 	return strcmp( path_pointer_first, path_pointer_second ) == 0;
 
