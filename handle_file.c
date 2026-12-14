@@ -675,7 +675,7 @@ int hf_file_map_deinitialize( struct HF_File_Mapping * restrict mapping_pointer 
 			error_code = HF_ERROR_CLOSE;
 	}
 
-#endif /* _WIN32 */
+#	endif /* _WIN32 */
 
 	hf_file_map_reset( mapping_pointer );
 
