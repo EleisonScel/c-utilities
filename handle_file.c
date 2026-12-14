@@ -29,6 +29,11 @@
 #include <string.h>					/* strerror	*/
 #include <inttypes.h>				/* PRIu64	*/
 
+#if(defined HF_FORCE_WINDOWS + defined HF_FORCE_FSEEKO + defined HF_FORCE_STAT +\
+	defined HF_FORCE_STANDARD) > 1
+#	error "Multiple HF_FORCE_* macros defined. Please select only one backend."
+#endif
+
 #ifdef HF_ADD_MEMORY_MAP
 
 #	if defined(_WIN32) || ((defined(__unix__) || defined(__APPLE__)) &&\
