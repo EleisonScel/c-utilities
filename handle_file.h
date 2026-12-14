@@ -47,7 +47,7 @@
 #		ifdef _WIN32
 #			define WIN32_LEAN_AND_MEAN
 #			define NOMINMAX
-#			include <windows.h>	/* GetFileAttributesExW	*/
+#			include <windows.h>	/* HANDLE	*/
 #		endif /* _WIN32 */
 
 struct HF_File_Mapping {
