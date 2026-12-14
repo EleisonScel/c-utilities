@@ -698,6 +698,12 @@ int hf_file_map_deinitialize( struct HF_File_Mapping * restrict mapping_pointer 
 	return error_code;
 }
 
+/* Function:
+ * reset file mapping
+ *
+ * Parameters:
+ * out_mapping_pointer - mapping data to reset
+ */
 static void hf_file_map_reset( struct HF_File_Mapping * restrict out_mapping_pointer ) {
 	*out_mapping_pointer = (struct HF_File_Mapping) {
 #	ifdef _WIN32
