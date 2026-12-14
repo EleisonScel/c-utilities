@@ -279,9 +279,22 @@ cleanup:
 	return error_code;
 }
 
+/* Function:
+ * truncate heap buffer after incomplete file read
+ *
+ * Parameters:
+ * file_pointer		- file handle
+ * out_text_pointer	- pointer to buffer to truncate
+ * path_pointer		- path to file for errors
+ * total_read_bytes	- amount of data actually read
+ *
+ * Returns:
+ * 0				- EOF reached, buffer contains data read
+ * > 0				- I/O error or reading stopped without EOF
+ */
 static int hf_file_heap_truncate(
 		FILE * restrict file_pointer, char * restrict * restrict out_text_pointer,
-		const char * restrict path_pointer, const size_t total_read_bytes 
+		const char * restrict path_pointer, const size_t total_read_bytes
 	)
 {
 	if(	ferror( file_pointer ) != 0 ) {
@@ -291,6 +304,7 @@ static int hf_file_heap_truncate(
 		);
 		return HF_ERROR_READ;
 	}
+
 	if(	feof( file_pointer ) == 0 ) {
 		(void) woem_push(
 			"(hf_file_read) reading stopped prematurely without EOF or I/O error file (%s)",
@@ -298,6 +312,7 @@ static int hf_file_heap_truncate(
 		);
 		return HF_ERROR_READ;
 	}
+
 	if(	total_read_bytes == 0 ) {
 		free( *out_text_pointer );
 		*out_text_pointer = NULL;
@@ -306,6 +321,7 @@ static int hf_file_heap_truncate(
 		if(	temporary_pointer != NULL )
 			*out_text_pointer = temporary_pointer;
 	}
+
 	return HF_SUCCESS;
 }
 
