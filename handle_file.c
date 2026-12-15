@@ -1859,11 +1859,11 @@ static bool hf_is_files_same(
 
 #	else
 
-	if(	*path_pointer_first == '.' && *(path_pointer_first + 1) == '/' )
+	while(*path_pointer_first == '.' && *(path_pointer_first + 1) == '/' )
 		path_pointer_first += 2;
 
-	if(	*path_pointer_second== '.' && *(path_pointer_second+ 1) == '/' )
-		path_pointer_second+= 2;
+	while(*path_pointer_second == '.' && *(path_pointer_second + 1) == '/' )
+		path_pointer_second += 2;
 
 	return strcmp( path_pointer_first, path_pointer_second ) == 0;
 
