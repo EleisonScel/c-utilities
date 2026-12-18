@@ -95,7 +95,6 @@
  * - LDTS_ATOMIC_SPIN_YIELD_FUNCTION()	- spin-wait yield function for the atomic backend
  */
 
-
 #	if	!defined(FLT_RADIX)		|| !defined(LDBL_MANT_DIG)	|| !defined(LDBL_MIN_EXP)	|| \
 		!defined(LDBL_MAX_EXP)	|| !defined(LDBL_DIG)		|| !defined(LDBL_MIN_10_EXP)|| \
 		!defined(LDBL_MAX_10_EXP)
