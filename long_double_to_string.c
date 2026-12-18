@@ -908,7 +908,7 @@ static void ldts_handle_value(
 		return;
 	}
 
-	/* value = dividend * radix^exponent				*/
+	/* value = dividend * radix^exponent			*/
 	/* value / 10^x == dividend / divisor			*/
 	/* 1 <= (dividend / divisor) < 10 * FLT_RADIX 	*/
 	struct LDTS_Big_Number dividend, divisor;
