@@ -25,7 +25,13 @@
 #ifndef ELEISON_SCEL_C_UTILITIES_LONG_DOUBLE_TO_STRING_H
 #define ELEISON_SCEL_C_UTILITIES_LONG_DOUBLE_TO_STRING_H
 
-#	include "assert_m.h"/* static_assert_m	*/
+#	include "preprocessor.h"/* PP_STANDARD_C_IS_IN_RANGE_KNOWN	*/
+
+#	if !PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2023)
+#		error "Module doesn't support this C standard"
+#	endif
+
+#	include "assert_m.h"	/* static_assert_m					*/
 
 #	include <float.h>	/* FLT_RADIX		*/
 #	include <limits.h>	/* CHAR_BIT			*/

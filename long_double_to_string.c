@@ -15,7 +15,8 @@
 
 #include "long_double_to_string.h"
 
-#include "assert_m.h"	/* static_assert_m	*/
+#include "assert_m.h"		/* static_assert_m	*/
+#include "preprocessor.h"	/* PP_UINT32_MAX	*/
 
 #include <stdbool.h>	/* bool				*/
 #include <stddef.h>		/* size_t			*/
@@ -31,9 +32,9 @@ struct LDTS_Decimal_Data {
 	intmax_t		exponent;
 };
 
-/* isn't necessary to be defined on the platform */
-#define LDTS_UNSIGNED_MAXIMUM_32 0xFFFFFFFFUL
-#define LDTS_UNSIGNED_MAXIMUM_64 0xFFFFFFFFFFFFFFFFULL
+#ifndef PP_UINT64_MAX
+#	error "The 64 bit maximum shall be defined according to the header check"
+#endif
 
 #ifndef LDTS_IS_BITS_32
 
@@ -50,18 +51,18 @@ struct LDTS_Decimal_Data {
 #	elif defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
 #		define LDTS_IS_BITS_32 1
 
-#	elif defined(__STDC_VERSION__) && __STDC_VERSION__ < 202311L								\
-	&& defined(UINTPTR_MAX) && UINTPTR_MAX == LDTS_UNSIGNED_MAXIMUM_64
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2017)				\
+	&& defined(UINTPTR_MAX) && UINTPTR_MAX == PP_UINT64_MAX
 #		define LDTS_IS_BITS_32 0
-#	elif defined(__STDC_VERSION__) && __STDC_VERSION__ < 202311L								\
-	&& defined(UINTPTR_MAX) && UINTPTR_MAX == LDTS_UNSIGNED_MAXIMUM_32
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2017)				\
+	&& defined(UINTPTR_MAX) && UINTPTR_MAX == PP_UINT32_MAX
 #		define LDTS_IS_BITS_32 1
 
-#	elif defined(__STDC_VERSION__) && __STDC_VERSION__ < 202311L								\
-	&& defined(SIZE_MAX) && (SIZE_MAX == LDTS_UNSIGNED_MAXIMUM_64)
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2017)				\
+	&& defined(SIZE_MAX) && (SIZE_MAX == PP_UINT64_MAX)
 #		define LDTS_IS_BITS_32 0
-#	elif defined(__STDC_VERSION__) && __STDC_VERSION__ < 202311L								\
-	&& defined(SIZE_MAX) && (SIZE_MAX == LDTS_UNSIGNED_MAXIMUM_32)
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_1999, PP_STANDARD_C_2017)				\
+	&& defined(SIZE_MAX) && (SIZE_MAX == PP_UINT32_MAX)
 #		define LDTS_IS_BITS_32 1
 
 #	else
@@ -107,10 +108,10 @@ typedef uint_least64_t					ldts_big_number_wide_t;
 
 #if LDTS_HAS_BIG_NUMBER_128 == 1
 #	define LDTS_BIG_NUMBER_SCALE			64
-#	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) LDTS_UNSIGNED_MAXIMUM_64)
+#	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) PP_UINT64_MAX)
 #else
 #	define LDTS_BIG_NUMBER_SCALE			32
-#	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) LDTS_UNSIGNED_MAXIMUM_32)
+#	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) PP_UINT32_MAX)
 #endif /* __SIZEOF_INT128__ */
 
 static_assert_m(
@@ -350,54 +351,21 @@ static_assert_m(
 
 #define LDTS_BIGGEST_ARRAY_STATIC 21
 
-/* since short circuit isn't guaranteed in preprocessor */
-#ifdef __has_feature
-#	define LDTS_HAS_FEATURE(T)		__has_feature(T)
-#	define LDTS_HAVE_HAS_FEATURE	1
-#else
-#	define LDTS_HAS_FEATURE(T)		0
-#	define LDTS_HAVE_HAS_FEATURE	0
-#endif
-
-#ifdef __has_extension
-#	define LDTS_HAS_EXTENSION(T)	__has_extension(T)
-#	define LDTS_HAVE_HAS_EXTENSION	1
-#else
-#	define LDTS_HAS_EXTENSION(T)	0
-#	define LDTS_HAVE_HAS_EXTENSION	0
-#endif
-
-#ifdef __has_include
-#	define LDTS_HAS_INCLUDE(T)		__has_include(T)
-#	define LDTS_HAVE_HAS_INCLUDE	1
-#else
-#	define LDTS_HAS_INCLUDE(T)		0
-#	define LDTS_HAVE_HAS_INCLUDE	0
-#endif
-
-#ifdef __has_builtin
-#	define LDTS_HAS_BUILTIN(T)		__has_builtin(T)
-#	define LDTS_HAVE_HAS_BUILTIN	1
-#else
-#	define LDTS_HAS_BUILTIN(T)		0
-#	define LDTS_HAVE_HAS_BUILTIN	0
-#endif
-
-#if LDTS_HAS_INCLUDE(<threads.h>)
+#if PP_HAS_INCLUDE(<threads.h>)
 #	define LDTS_HAS_INCLUDE_THREADS_H	1
 #endif
-#if LDTS_HAS_INCLUDE(<pthread.h>)
+#if PP_HAS_INCLUDE(<pthread.h>)
 #	define LDTS_HAS_INCLUDE_PTHREADS_H	1
 #endif
-#if LDTS_HAS_INCLUDE(<unistd.h>)
+#if PP_HAS_INCLUDE(<unistd.h>)
 #	define LDTS_HAS_INCLUDE_UNISTD_H	1
 #endif
-#if LDTS_HAS_INCLUDE(<stdatomic.h>)
+#if PP_HAS_INCLUDE(<stdatomic.h>)
 #	define LDTS_HAS_INCLUDE_STDATOMIC_H	1
 #endif
 
-#if LDTS_HAS_BUILTIN(__atomic_load_n) && LDTS_HAS_BUILTIN(__atomic_store_n) &&		\
-	LDTS_HAS_BUILTIN(__atomic_compare_exchange_n) && defined(__ATOMIC_RELAXED) &&	\
+#if PP_HAS_BUILTIN(__atomic_load_n) && PP_HAS_BUILTIN(__atomic_store_n) &&		\
+	PP_HAS_BUILTIN(__atomic_compare_exchange_n) && defined(__ATOMIC_RELAXED) &&	\
 	defined(__ATOMIC_RELEASE) && defined(__ATOMIC_ACQUIRE) && defined(__ATOMIC_ACQ_REL)
 #		define LDTS_HAS_ATOMIC_BUILTINS 1
 #endif
@@ -414,7 +382,7 @@ static_assert_m(
 #elif defined LDTS_FORCE_ATOMIC
 #	if defined LDTS_HAS_ATOMIC_BUILTINS
 #		define LDTS_BACKEND_ATOMIC
-#	elif defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 201112L &&\
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023) &&\
 		!defined __STDC_NO_ATOMICS__ && LDTS_HAS_INCLUDE_STDATOMIC_H
 #		define LDTS_BACKEND_ATOMIC
 #	else
@@ -433,12 +401,12 @@ static_assert_m(
 #	define LDTS_BACKEND_WINDOWS
 
 #elif defined LDTS_FORCE_C11
-#	if !defined __STDC_VERSION__ || (__STDC_VERSION__ + 0L) < 201112L || \
+#	if !PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023) || \
 		defined __STDC_NO_THREADS__
 #		error "Standard C solution isn't available; remove LDTS_FORCE_C11"
 #	elif !defined LDTS_HAS_INCLUDE_THREADS_H
 #		error "threads.h isn't available; remove LDTS_FORCE_C11"
-#	endif /* __STDC_VERSION__ */
+#	endif /* not in range of known [PP_STANDARD_C_2011; PP_STANDARD_C_2023] */
 #	define LDTS_BACKEND_STANDARD
 
 #elif defined LDTS_FORCE_POSIX
@@ -456,7 +424,7 @@ static_assert_m(
 #	define LDTS_BACKEND_POSIX
 
 #elif defined LDTS_FORCE_THREAD_LOCAL
-#	if !defined __STDC_VERSION__ || (__STDC_VERSION__ + 0L) < 201112L
+#	if !PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023)
 #		error "Thread local requires at least C11; remove LDTS_FORCE_THREAD_LOCAL"
 #	endif
 #	define LDTS_BACKEND_THREAD_LOCAL
@@ -472,7 +440,7 @@ static_assert_m(
 #elif defined _WIN32 && defined _WIN32_WINNT && (_WIN32_WINNT + 0) >= 0x0600
 #	define LDTS_BACKEND_WINDOWS
 
-#elif defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 201112L &&\
+#elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023) &&\
 		!defined __STDC_NO_THREADS__ && defined LDTS_HAS_INCLUDE_THREADS_H
 #	define LDTS_BACKEND_STANDARD
 
@@ -484,15 +452,15 @@ static_assert_m(
 #		endif
 #	endif /* _WIN32 */
 #	ifndef LDTS_BACKEND_POSIX
-#		if defined LDTS_HAS_ATOMIC_BUILTINS ||									\
-			(defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 201112L &&	\
+#		if defined LDTS_HAS_ATOMIC_BUILTINS ||											\
+			(PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023) &&	\
 			!defined __STDC_NO_ATOMICS__ && LDTS_HAS_INCLUDE_STDATOMIC_H)
 #			define LDTS_BACKEND_ATOMIC
-#		elif defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 201112L
+#		elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2023)
 #			define LDTS_BACKEND_THREAD_LOCAL
 #		else
 #			define LDTS_BACKEND_RECOMPUTE
-#		endif /* __STDC_VERSION__ */
+#		endif /* not in range of known [PP_STANDARD_C_2011; PP_STANDARD_C_2023] */
 #	endif
 #endif
 
@@ -756,10 +724,12 @@ static const long double ldts_power_array_global[LDTS_ARRAY_STATIC_SIZE_POWER] =
 #	endif
 
 #elif defined LDTS_BACKEND_THREAD_LOCAL
-#	if defined __STDC_VERSION__ && (__STDC_VERSION__ + 0L) >= 202311L
+#	if PP_STANDARD_C_CURRENT == PP_STANDARD_C_2023
 #		define LDTS_THREAD_LOCAL thread_local
-#	else
+#	elif PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2017)
 #		define LDTS_THREAD_LOCAL _Thread_local
+#	else
+#		error "Thread-local storage is not supported by this C standard"
 #	endif
 #endif /* LDTS_BACKEND_STANDARD */
 
@@ -1965,14 +1935,12 @@ static uint_least8_t ldts_leftest_bit_shift(ldts_big_number_t first_big_number) 
 
 	return (uint_least8_t) (63 - index);
 
-#elif LDTS_BIG_NUMBER_SCALE == 32 && \
-		LDTS_HAVE_HAS_BUILTIN == 1 && LDTS_HAS_BUILTIN(__builtin_clzl)
+#elif LDTS_BIG_NUMBER_SCALE == 32 && PP_HAS_BUILTIN(__builtin_clzl)
 
 	return (uint_least8_t) (__builtin_clzl((unsigned long) first_big_number)
 			- (sizeof(unsigned long) * CHAR_BIT - 32));
 
-#elif LDTS_BIG_NUMBER_SCALE == 64 && \
-		LDTS_HAVE_HAS_BUILTIN == 1 && LDTS_HAS_BUILTIN(__builtin_clzll)
+#elif LDTS_BIG_NUMBER_SCALE == 64 && PP_HAS_BUILTIN(__builtin_clzll)
 
 	return (uint_least8_t) (__builtin_clzll((unsigned long long) first_big_number)
 			- (sizeof(unsigned long long) * CHAR_BIT - 64));
