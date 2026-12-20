@@ -269,12 +269,12 @@ bool am_aligned_malloc( void * restrict out_buffer_pointer, size_t alignment, si
 
 #endif /* AM_HAS_HEADER == 1 */
 
-#	ifdef UINTPTR_MAX
+#ifdef UINTPTR_MAX
 	assert_m(
 		( (uintptr_t)result_pointer % alignment) == 0,
 		"Computed aligned address is not aligned"
 	);
-#	endif /* UINTPTR_MAX */
+#endif /* UINTPTR_MAX */
 
 out:
 	memcpy( out_buffer_pointer, &result_pointer, sizeof(void *) );
