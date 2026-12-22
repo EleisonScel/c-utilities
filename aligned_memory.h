@@ -25,8 +25,6 @@
 #ifndef ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H
 #define ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H
 
-#	include "safe_alloc.h"	/* enum sa_allocation_status */
-
 #	include <stddef.h>		/* size_t	*/
 #	include <stdbool.h>		/* bool		*/
 
@@ -73,131 +71,137 @@ void am_aligned_free(void * restrict buffer_pointer);
 /* Function:
  * allocate aligned memory block
  *
+ * Precondition:
+ * are_arguments_valid_pointer	- isn't a NULL
+ *
  * Parameters:
- * out_buffer_pointer	- holder to allocated memory
- * alignment			- desired address alignment
- * size					- size of memory block to allocate in bytes
+ * alignment					- desired address alignment
+ * size							- size of memory block to allocate in bytes
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * true					- math is safe, aligned memory allocation attempted
- *							(must be released with am_aligned_free)
- * false				- invalid arguments, overflow
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-bool am_aligned_malloc(void * restrict out_buffer_pointer, size_t alignment, size_t size);
+void * am_aligned_malloc(size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]);
 /* Function:
  * safe version of am_aligned_malloc with array bounds checking
  *
+ * Precondition:
+ * are_arguments_valid_pointer	- isn't a NULL
+ *
  * Parameters:
- * out_buffer_pointer	- holder to allocated memory
- * alignment			- desired address alignment
- * elements_amount		- new amount of elements
- * element_size			- size of each element
+ * alignment					- desired address alignment
+ * elements_amount				- amount of elements
+ * element_size					- size of each element
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * true					- math is safe, aligned memory allocation attempted
- *							(must be released with am_aligned_free)
- * false				- invalid arguments, overflow
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-bool am_aligned_malloc_array(void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size);
+void * am_aligned_malloc_array(size_t alignment, size_t elements_amount, size_t element_size, bool are_arguments_valid_pointer[static restrict 1]);
 #	ifndef AM_NO_REALLOC
 /* Function:
  * reallocate aligned memory block
  *
  * Precondition:
- * pointer_original			- must be previously allocated with an am_aligned_malloc
- * size_new					- must be positive
+ * original_pointer				- must be previously allocated with an am_aligned_malloc
+ * size_new						- must be positive
+ * are_arguments_valid_pointer	- isn't a NULL
  *
  * Parameters:
- * out_buffer_pointer		- holder to allocated memory
- * pointer_original			- existing aligned memory block
- * size_new					- size of desired memory block to reallocate
+ * original_pointer				- existing aligned memory block
+ * size_new						- size of desired memory block to reallocate
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * SA_ALLOC_OVERFLOW(-1)	- invalid arguments, overflow
- * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
- * SA_ALLOC_FAILURE	(1)		- out of memory
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-enum sa_allocation_status am_aligned_realloc(void * out_buffer_pointer, void * pointer_original, size_t size_new);
+void * am_aligned_realloc(void * restrict original_pointer, size_t size_new, bool are_arguments_valid_pointer[static restrict 1]);
 /* Function:
  * safe version of am_aligned_realloc with array bounds checking
  *
  * Precondition:
- * pointer_original			- must be previously allocated with an am_aligned_malloc
- * elements_amount			- must be positive
- * element_size				- must be positive
+ * original_pointer				- must be previously allocated with an am_aligned_malloc
+ * elements_amount				- must be positive
+ * element_size					- must be positive
+ * are_arguments_valid_pointer	- isn't a NULL
  *
  * Parameters:
- * out_buffer_pointer		- holder to allocated memory
- * pointer_original			- existing aligned memory block
- * elements_amount			- amount of elements
- * element_size				- size of each element
+ * original_pointer				- existing aligned memory block
+ * elements_amount				- amount of elements
+ * element_size					- size of each element
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * SA_ALLOC_OVERFLOW(-1)	- invalid arguments, overflow
- * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
- * SA_ALLOC_FAILURE	(1)		- out of memory
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-enum sa_allocation_status am_aligned_realloc_array(void * out_buffer_pointer, void * pointer_original, size_t elements_amount, size_t element_size);
+void * am_aligned_realloc_array(void * restrict original_pointer, size_t elements_amount, size_t element_size, bool are_arguments_valid_pointer[static restrict 1]);
 #		ifndef AM_NO_CALLOC
 /* Function:
  * reallocate aligned memory block and zero out a specified tail portion
  *
  * Precondition:
- * out_buffer_pointer		- holder to allocated memory
- * pointer					- must be previously allocated with an am_aligned_malloc
- * size_new					- must be positive
+ * original_pointer				- must be previously allocated with an am_aligned_malloc
+ * size_new						- must be positive
+ * are_arguments_valid_pointer	- isn't a NULL
  *
  * Parameters:
- * out_buffer_pointer		- holder to allocated memory
- * pointer					- existing aligned memory block
- * size_to_preserve			- size of memory block from the beginning to save
- * size_new					- new total size of memory block in bytes
+ * original_pointer				- existing aligned memory block
+ * nullification_from_byte		- size of memory block from the beginning to save
+ * size_new						- new total size of memory block in bytes
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * SA_ALLOC_OVERFLOW(-1)	- invalid arguments, overflow
- * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
- * SA_ALLOC_FAILURE	(1)		- out of memory
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-enum sa_allocation_status am_aligned_recalloc(void * out_buffer_pointer, void * pointer, size_t size_to_preserve, size_t size_new);
+void * am_aligned_recalloc(void * restrict original_pointer, size_t nullification_from_byte, size_t size_new, bool are_arguments_valid_pointer[static restrict 1]);
 /* Function:
  * safe version of am_aligned_recalloc with array bounds checking
  *
  * Precondition:
- * pointer					- must be previously allocated with an am_aligned_malloc
- * elements_amount			- must be positive
- * element_size				- must be positive
+ * original_pointer				- must be previously allocated with an am_aligned_malloc
+ * elements_amount				- must be positive
+ * element_size					- must be positive
+ * nullification_from_element	- must be less or equal to elements_amount
+ * are_arguments_valid_pointer	- isn't a NULL
  *
  * Parameters:
- * out_buffer_pointer		- holder to allocated memory
- * pointer					- existing aligned memory block
- * elements_to_preserve		- amount of elements from the beginning to save
- * elements_amount			- amount of elements
- * element_size				- size of each element
+ * original_pointer				- existing aligned memory block
+ * nullification_from_element	- amount of elements from the beginning to save
+ * elements_amount				- amount of elements
+ * element_size					- size of each element
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * SA_ALLOC_OVERFLOW(-1)	- invalid arguments, overflow
- * SA_ALLOC_SUCCESS	(0)		- memory reallocated successfully
- * SA_ALLOC_FAILURE	(1)		- out of memory
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-enum sa_allocation_status am_aligned_recalloc_array(void * out_buffer_pointer, void * pointer, size_t elements_to_preserve, size_t elements_amount, size_t element_size);
+void * am_aligned_recalloc_array(void * restrict original_pointer, size_t nullification_from_element, size_t elements_amount, size_t element_size, bool are_arguments_valid_pointer[static restrict 1]);
 #		endif /* AM_NO_CALLOC */
 #	endif /* AM_NO_REALLOC */
 #	ifndef AM_NO_CALLOC
 /* Function:
  * allocate zero-initialized aligned memory for an array
  *
+ * Precondition:
+ * are_arguments_valid_pointer	- isn't a NULL
+ *
  * Parameters:
- * out_buffer_pointer	- holder to allocated memory
- * alignment			- desired address alignment
- * elements_amount		- amount of elements
- * element_size			- size of each element
+ * alignment					- desired address alignment
+ * elements_amount				- amount of elements
+ * element_size					- size of each element
+ * are_arguments_valid_pointer	- incorrect arguments output flag
  *
  * Returns:
- * true					- math is safe, aligned zero-filled memory allocation attempted
- *							(must be released with am_aligned_free)
- * false				- invalid arguments, overflow
+ * pointer						- allocation successful
+ * NULL							- invalid size or allocation attempt failed
  */
-bool am_aligned_calloc(void * restrict out_buffer_pointer, size_t alignment, size_t elements_amount, size_t element_size);
+void * am_aligned_calloc(size_t alignment, size_t elements_amount, size_t element_size, bool are_arguments_valid_pointer[static restrict 1]);
 #	endif /* AM_NO_CALLOC */
 
 #endif/* ELEISON_SCEL_C_UTILITIES_ALIGNED_MEMORY_H */

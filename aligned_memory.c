@@ -15,12 +15,11 @@
 
 #include "aligned_memory.h"
 
-#include "assert_m.h"			/* assert_m							*/
-#include "safe_round.h"			/* sa_ovf_round_up_size_t			*/
-#include "safe_alloc.h"			/* sa_check_array_bounds			*/
-#include "preprocessor.h"		/* PP_STANDARD_C_IS_IN_RANGE_KNOWN	*/
-#include "safe_addition.h"		/* sa_ovf_add_size_t				*/
-#include "safe_multiplication.h"/* sa_ovf_mul_size_t				*/
+#include "assert_m.h"		/* assert_m							*/
+#include "safe_round.h"		/* sa_ovf_round_up_size_t			*/
+#include "safe_alloc.h"		/* sa_check_array_bounds			*/
+#include "preprocessor.h"	/* PP_STANDARD_C_IS_IN_RANGE_KNOWN	*/
+#include "safe_addition.h"	/* sa_ovf_add_size_t				*/
 
 #include <string.h>		/* memcpy	*/
 
@@ -77,11 +76,13 @@
 #	ifndef UINTPTR_MAX
 #		error "No aligned allocation method available"
 #	endif /* UINTPTR_MAX */
-	/* just an extra check since that's guaranteed */
-static_assert_m(
-	sizeof(uintptr_t) >= sizeof(void *),
-	"Unsigned integer pointer size must be wide enough to hold the size of a pointer"
-);
+#	ifndef AM_HAVE_LINEAR_ADDRESS_SPACE_AND_UINTPTR_T_ARITHMETIC
+#		error "AM_BACKEND_FALLBACK requires AM_HAVE_LINEAR_ADDRESS_SPACE_AND_UINTPTR_T_ARITHMETIC"\
+		" to be defined"
+#	elif AM_HAVE_LINEAR_ADDRESS_SPACE_AND_UINTPTR_T_ARITHMETIC != 1
+#		error "AM_BACKEND_FALLBACK requires a linear address space with uintptr_t arithmetic "\
+		"compitable with byte address arithmetic"
+#	endif
 #endif /* AM_BACKEND_FALLBACK */
 
 /* corresponding include */
@@ -96,14 +97,16 @@ static_assert_m(
  */
 #ifdef AM_ALLOW_NON_POWER_OF_TWO_ALIGNMENT
 #	if defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX || defined AM_BACKEND_WINDOWS
-#		error "POSIX and standard C require power of two alignment; try AM_FORCE_FALLBACK"
+#		error "POSIX, Windows and standard C require power of two alignment; try AM_FORCE_FALLBACK"
 #	endif
 #	define AM_ALIGN_BITWISE 0
 #else
+#	if defined AM_BACKEND_POSIX
 static_assert_m(
 	(sizeof(void *) & (sizeof(void *) - (size_t) 1)) == (size_t) 0,
 	"The size of a pointer must be a power of two"
 );
+#	endif /* AM_BACKEND_POSIX */
 #	define AM_ALIGN_BITWISE 1
 #endif
 
@@ -143,445 +146,462 @@ struct AM_Alignment_Header_Info {
 #	define AM_HEADER_SIZE sizeof(struct AM_Alignment_Header_Info)
 #endif /* AM_NO_REALLOC, AM_BACKEND_WINDOWS */
 
+static void * am_aligned_malloc_finish(void * restrict result_pointer, void * restrict raw_memory_pointer, size_t alignment, size_t size);
+static inline void * am_set_flag_return_pointer(bool flag_storage_pointer[static restrict 1], bool flag_to_set, void * restrict pointer);
+
+/* Function: am_aligned_realloc_<BACKEND>
+ * reallocate aligned memory block
+ *
+ * Preconditions:
+ * original_pointer		- must be previously allocated with am_aligned_malloc
+ * size_new				- must be positive
+ * alignment			- must be positive
+ *
+ * Parameters:
+ * original_pointer		- existing aligned memory block
+ * size_old				- size of existing memory block (POSIX & STANDARD & FALLBACK)
+ * size_new				- desired size of memory block
+ * alignment			- address alignment
+ * raw_memory_pointer	- original memory block pointer (FALLBACK)
+ *
+ * Returns:
+ * pointer				- reallocation successful
+ * NULL					- invalid arguments or allocation attempt failed
+ */
+
+/* Function: am_aligned_malloc_validate_<BACKEND>
+ * validate allocation arguments and calculate allocation size
+ *
+ * Preconditions:
+ * alignment								- must be positive
+ * size										- must be positive
+ * size_to_allocate_pointer					- isn't NULL
+ * header_information_size_aligned_pointer	- isn't NULL (POSIX & STANDARD)
+ *
+ * Parameters:
+ * alignment								- address alignment
+ * size										- memory size to allocate
+ * size_to_allocate_pointer					- output allocation size
+ * header_information_size_aligned_pointer	- output aligned header size (POSIX & STANDARD)
+ *
+ * Returns:
+ * true										- valid arguments
+ * false									- invalid arguments
+ */
+
+/* Function: am_aligned_malloc_<BACKEND>
+ * allocate aligned memory block
+ *
+ * Preconditions:
+ * alignment					- must be positive
+ * size							- must be positive
+ * are_arguments_valid_pointer	- isn't NULL
+ *
+ * Parameters:
+ * alignment					- address alignment
+ * size							- memory size to allocate
+ * are_arguments_valid_pointer	- output incorrect arguments flag
+ *
+ * Returns:
+ * pointer						- allocation successful
+ * NULL							- invalid arguments or allocation attempt failed
+ */
+
+/* Function: am_aligned_allocation_<BACKEND>
+ * allocate memory block using selected backend
+ *
+ * Preconditions:
+ * alignment						- must be positive
+ * size_to_allocate					- must be positive
+ * out_raw_memory_pointer			- isn't NULL
+ *
+ * Parameters:
+ * alignment						- address alignment
+ * size_to_allocate					- total size of memory block
+ * header_information_size_aligned	- aligned header size (POSIX & STANDARD)
+ * out_raw_memory_pointer			- output original memory block pointer
+ *
+ * Returns:
+ * pointer							- allocation successful
+ * NULL								- failed
+ */
+
 #ifndef AM_NO_REALLOC
-#	if defined AM_BACKEND_WINDOWS
-static enum sa_allocation_status am_aligned_realloc_windows(
-	void * out_buffer_pointer, void * pointer, size_t size_new, size_t alignment
-);
-#	else
-#		if defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX
-static enum sa_allocation_status am_aligned_realloc_standard_posix(
-	void * out_buffer_pointer, void * pointer, size_t size_old, size_t size_new, size_t alignment
-);
-#		else
-static enum sa_allocation_status am_aligned_realloc_fallback(
-	void * out_buffer_pointer, void * pointer, void * raw_memory_pointer_old,
-	size_t size_old, size_t size_new, size_t alignment
-);
-#		endif
-#	endif /* AM_BACKEND_WINDOWS */
-#endif /* AM_NO_REALLOC */
-static void * am_aligned_allocation(
-	size_t alignment, size_t size, void ** restrict out_raw_memory_pointer
-);
-
-bool am_aligned_malloc( void * restrict out_buffer_pointer, size_t alignment, size_t size ) {
-	bool no_error_happened = false;
-	void
-		* result_pointer = NULL,
-		* raw_memory_pointer = NULL;
-	size_t size_to_allocate = 0;
-#if defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX 
-	size_t header_information_size_aligned = 0;
+static void * am_aligned_realloc_private(void * restrict original_pointer, size_t size_new);
+#	if defined AM_BACKEND_POSIX || defined AM_BACKEND_STANDARD
+static void * am_aligned_realloc_copy_STANDARD_POSIX(void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment, void * restrict raw_memory_pointer_new, void * restrict new_pointer);
+#	endif /* AM_BACKEND_POSIX || AM_BACKEND_STANDARD */
 #endif
-#ifdef AM_BACKEND_FALLBACK
-	size_t header_information_size_required = 0;
-#endif
-#if AM_HAS_HEADER
-	struct AM_Alignment_Header_Info header;
-#endif
-
-	if(	assert_check_m(size != 0, "Amount of bytes for allocation shouldn't be zero") == false ||
-		assert_check_m(alignment!= 0, "Alignment shouldn't be zero, it's a divider" ) == false )
-		goto out;
-
-#if defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX || defined AM_BACKEND_WINDOWS ||\
-	(defined AM_BACKEND_FALLBACK && AM_ALIGN_BITWISE == 1)
-
-	if(	assert_check_mf(
-			(alignment & (alignment - 1)) == 0,
-			"Alignment must be a power of two for this backend (alignment: %zu)", alignment
-		) == false )
-		goto out;
-
-#	ifdef AM_BACKEND_POSIX
-
-	if(	assert_check_mf(
-			alignment % sizeof(void *) == 0,
-			"Alignment must be a multiple of size of pointer (alignment: %zu)", alignment
-		) == false )
-		goto out;
-
-#	endif /* AM_BACKEND_POSIX */
-#endif /* AM_BACKEND_STANDARD AM_BACKEND_POSIX AM_BACKEND_WINDOWS ... */
-
-#ifdef AM_BACKEND_WINDOWS
-
-	if(	sa_ovf_add_size_t( size, AM_HEADER_SIZE, &size_to_allocate ) == true )
-		goto out;
-
-#elif defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX
-
-	if(	sa_ovf_round_up_size_t(
-			AM_HEADER_SIZE, alignment, &header_information_size_aligned
-		) == true ||
-		sa_ovf_add_size_t( size, header_information_size_aligned, &size_to_allocate ) == true )
-		goto out;
-
-	if(	size_to_allocate > SIZE_MAX - (alignment - 1) )
-		goto out;
-
-#else /* FALLBACK */
-
-	if(	assert_check_mf(
-			alignment <= SIZE_MAX - AM_HEADER_SIZE + 1,
-			"Allocation alignment must leave space for the information "
-			"(alignment: %zu , information: %zu)", alignment, AM_HEADER_SIZE
-		) == false )
-		goto out;
-
-	if(sa_ovf_add_size_t(alignment - 1, AM_HEADER_SIZE, &header_information_size_required) == true)
-		goto out;
-
-	if(	sa_ovf_add_size_t( header_information_size_required, size, &size_to_allocate ) == true )
-		goto out;
-
-#endif /* AM_BACKEND_WINDOWS */
-
-	no_error_happened = true;
-	result_pointer = am_aligned_allocation( alignment, size, &raw_memory_pointer );
-	if(	result_pointer == NULL )
-		goto out;
-
-	assert_m(
-		raw_memory_pointer != NULL,
-		"If there is a result pointer there must be and a raw pointer"
-	);
 
 #if AM_HAS_HEADER == 1
-	header = (struct AM_Alignment_Header_Info) {
-#	if AM_HAS_RAW_MEMORY_POINTER			== 1
-		.raw_memory_pointer			= raw_memory_pointer,
+static void am_aligned_header_write(void * restrict result_pointer, void * restrict raw_memory_pointer, size_t alignment, size_t size);
+#endif
+
+#ifdef AM_BACKEND_STANDARD
+static inline bool am_aligned_malloc_validate_STANDARD(size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer, size_t * restrict header_information_size_aligned_pointer);
+static void * am_aligned_malloc_STANDARD(size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]);
+static void * am_aligned_allocation_STANDARD(size_t alignment, size_t size_to_allocate, size_t header_information_size_aligned, void * restrict * restrict out_raw_memory_pointer);
+#	ifndef AM_NO_REALLOC
+static void * am_aligned_realloc_STANDARD(void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment);
 #	endif
-#	if AM_HAS_USER_MEMORY_ALLOCATED_SIZE	== 1
-		.user_memory_allocated_size	= size,
+#endif
+
+#ifdef AM_BACKEND_FALLBACK
+static inline bool am_aligned_malloc_validate_FALLBACK(size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer);
+static void * am_aligned_malloc_FALLBACK(size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]);
+static void * am_aligned_allocation_FALLBACK(size_t alignment, size_t size_to_allocate, void * restrict * restrict out_raw_memory_pointer);
+static void * am_aligned_align_pointer_FALLBACK(unsigned char * restrict raw_memory_pointer, uintptr_t alignment);
+#	ifndef AM_NO_REALLOC
+static void * am_aligned_realloc_FALLBACK(void * original_pointer, void * raw_memory_pointer, size_t size_old, size_t size_new, size_t alignment);
 #	endif
-#	if AM_HAS_ALIGNMENT						== 1
-		.alignment					= alignment
+#endif
+
+#ifdef AM_BACKEND_POSIX
+static inline bool am_aligned_malloc_validate_POSIX(size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer, size_t * restrict header_information_size_aligned_pointer);
+static void * am_aligned_malloc_POSIX(size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]);
+static void * am_aligned_allocation_POSIX(size_t alignment, size_t size_to_allocate, size_t header_information_size_aligned, void * restrict * restrict out_raw_memory_pointer);
+#	ifndef AM_NO_REALLOC
+static void * am_aligned_realloc_POSIX(void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment);
 #	endif
-	};
+#endif
 
-	memcpy(
-		(char *) result_pointer - AM_HEADER_SIZE,
-		&header,
-		AM_HEADER_SIZE
-	);
-
-#endif /* AM_HAS_HEADER == 1 */
-
-#ifdef UINTPTR_MAX
-	assert_m(
-		( (uintptr_t)result_pointer % alignment) == 0,
-		"Computed aligned address is not aligned"
-	);
-#endif /* UINTPTR_MAX */
-
-out:
-	memcpy( out_buffer_pointer, &result_pointer, sizeof(void *) );
-	return no_error_happened;
-}
-
-bool am_aligned_malloc_array(
-		void * restrict out_buffer_pointer,
-		size_t alignment, size_t elements_amount, size_t element_size
-	)
-{
-	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
-
-	if(	total_bytes == 0 ) {
-		void * pointer_temporary = NULL;
-		memcpy( out_buffer_pointer, &pointer_temporary, sizeof(void *) );
-		return false;
-	}
-
-	return am_aligned_malloc( out_buffer_pointer, alignment, total_bytes );
-}
+#ifdef AM_BACKEND_WINDOWS
+static inline bool am_aligned_malloc_validate_WINDOWS(size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer);
+static void * am_aligned_malloc_WINDOWS(size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]);
+static void * am_aligned_allocation_WINDOWS(size_t alignment, size_t size_to_allocate, void * restrict * restrict out_raw_memory_pointer);
+#	ifndef AM_NO_REALLOC
+static void * am_aligned_realloc_WINDOWS(void * restrict original_pointer, size_t size_new, size_t alignment);
+#	endif
+#endif
 
 #ifndef AM_NO_CALLOC
-bool am_aligned_calloc(
-		void * restrict out_buffer_pointer,
-		size_t alignment, size_t elements_amount, size_t element_size
+void * am_aligned_calloc(
+		size_t alignment, size_t elements_amount, size_t element_size,
+		bool are_arguments_valid_pointer[static restrict 1]
 	)
 {
 	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
 
-	void * pointer_temporary = NULL;
 	if(	total_bytes == 0 ) {
-		memcpy( out_buffer_pointer, &pointer_temporary, sizeof(void *) );
-		return false;
+		*are_arguments_valid_pointer = false;
+		return NULL;
 	}
 
-	if(	am_aligned_malloc( out_buffer_pointer, alignment, total_bytes ) == false )
-		return false;
+	void * result_pointer = am_aligned_malloc(alignment, total_bytes, are_arguments_valid_pointer);
+	if(	result_pointer != NULL )
+		memset(result_pointer, 0, total_bytes);
 
-	memcpy( &pointer_temporary, out_buffer_pointer, sizeof(void *) );
-	if(	pointer_temporary != NULL )
-		memset( pointer_temporary, 0, total_bytes );
-
-	return true;
+	return result_pointer;
 }
+
+#	ifndef AM_NO_REALLOC
+void * am_aligned_recalloc(
+		void * restrict original_pointer, size_t nullification_from_byte, size_t size_new,
+		bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	void * result_pointer = am_aligned_realloc(
+		original_pointer, size_new, are_arguments_valid_pointer
+	);
+
+	if(	result_pointer != NULL && size_new > nullification_from_byte )
+		memset(
+			(unsigned char *) result_pointer + nullification_from_byte,
+			0,
+			size_new - nullification_from_byte
+		);
+
+	return result_pointer;
+}
+
+void * am_aligned_recalloc_array(
+		void * restrict original_pointer, size_t nullification_from_element,
+		size_t elements_amount, size_t element_size,
+		bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	size_t total_bytes;
+	if(	nullification_from_element > elements_amount ||
+		(total_bytes = sa_check_array_bounds(elements_amount, element_size)) == 0 )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	return am_aligned_recalloc(
+		original_pointer, nullification_from_element * element_size, total_bytes,
+		are_arguments_valid_pointer
+	);
+}
+#	endif /* AM_NO_REALLOC */
 #endif /* AM_NO_CALLOC */
 
 #ifndef AM_NO_REALLOC
-#	ifndef AM_NO_CALLOC
-enum sa_allocation_status am_aligned_recalloc(
-		void * out_buffer_pointer, void * pointer, size_t size_to_preserve, size_t size_new
+void * am_aligned_realloc(
+		void * restrict original_pointer, size_t size_new,
+		bool are_arguments_valid_pointer[static restrict 1]
 	)
 {
-	enum sa_allocation_status result_status = am_aligned_realloc(
-		out_buffer_pointer, pointer, size_new
-	);
+	if(	assert_check_m(
+			original_pointer != NULL, "No memory block found for reallocation"
+		) == false ||
+		assert_check_m(
+			size_new != 0, "Reallocation to a zero size is not available"
+		) == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
 
-	if(	result_status == SA_ALLOC_SUCCESS && size_new > size_to_preserve ) {
-		void * new_pointer = NULL;
-		memcpy( &new_pointer, out_buffer_pointer, sizeof(void *) );
-		memset(
-			(char *) new_pointer + size_to_preserve,
-			0,
-			size_new - size_to_preserve
-		);
-	}
+	*are_arguments_valid_pointer = true;
 
-	return result_status;
+	return am_aligned_realloc_private(original_pointer, size_new);
 }
 
-enum sa_allocation_status am_aligned_recalloc_array(
-		void * out_buffer_pointer, void * pointer,
-		size_t elements_to_preserve, size_t elements_amount, size_t element_size
+#	if defined AM_BACKEND_POSIX || defined AM_BACKEND_STANDARD
+
+/* Function:
+ * copy existing data to a newly allocated aligned memory block and free original memory
+ *
+ * Preconditions:
+ * original_pointer			- must reference a valid memory block
+ * size_old					- must be positive
+ * size_new					- must be positive
+ *
+ * Parameters:
+ * original_pointer			- existing aligned memory block
+ * size_old					- size of existing memory block
+ * size_new					- desired size
+ * alignment				- address alignment
+ * raw_memory_pointer_new	- original pointer of a new memory block
+ * new_pointer				- newly allocated aligned memory block
+ *
+ * Returns:
+ * pointer					- new memory block information written
+ * NULL						- no new memory block
+ */
+static void * am_aligned_realloc_copy_STANDARD_POSIX(
+		void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment,
+		void * restrict raw_memory_pointer_new, void * restrict new_pointer
 	)
 {
-	size_t size_old;
-	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
-	if(	total_bytes == 0 ||
-		sa_ovf_mul_size_t( element_size, elements_to_preserve, &size_old ) == true )
-		return SA_ALLOC_OVERFLOW;
-
-	return am_aligned_recalloc( out_buffer_pointer, pointer, size_old, total_bytes );
-}
-#	endif /* AM_NO_CALLOC */
-
-enum sa_allocation_status am_aligned_realloc_array(
-		void * out_buffer_pointer, void * pointer, size_t elements_amount, size_t element_size
-	)
-{
-	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
-	if(	total_bytes == 0 )
-		return SA_ALLOC_OVERFLOW;
-
-	return am_aligned_realloc( out_buffer_pointer, pointer, total_bytes );
-}
-
-enum sa_allocation_status am_aligned_realloc(
-		void * out_buffer_pointer, void * pointer, size_t size_new
-	)
-{
-	if(	assert_check_m( pointer != NULL, "No memory block found for reallocation" ) == false ||
-		assert_check_m( size_new != 0, "Reallocation to a zero size is not available") == false )
-		return SA_ALLOC_OVERFLOW;
-
-	struct AM_Alignment_Header_Info header_old;
-	memcpy(
-		&header_old,
-		(char *)pointer - AM_HEADER_SIZE,
-		AM_HEADER_SIZE
-	);
-
-	const size_t alignment = header_old.alignment;
-
-#	if defined AM_BACKEND_WINDOWS
-	return am_aligned_realloc_windows( out_buffer_pointer, pointer, size_new, alignment );
-#	elif defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX
-	return am_aligned_realloc_standard_posix(
-		out_buffer_pointer, pointer, header_old.user_memory_allocated_size, size_new, alignment
-	);
-#	else
-	return am_aligned_realloc_fallback(
-		out_buffer_pointer, pointer, header_old.raw_memory_pointer,
-		header_old.user_memory_allocated_size, size_new, alignment
-	);
-#	endif
-}
-
-#	if defined AM_BACKEND_WINDOWS
-
-static enum sa_allocation_status am_aligned_realloc_windows(
-		void * out_buffer_pointer, void * pointer, size_t size_new, size_t alignment
-	)
-{
-	void
-		* result_pointer		= NULL,
-		* raw_memory_pointer_new = NULL,
-		* raw_memory_pointer_old = (char *) pointer - AM_HEADER_SIZE;
-	size_t size_to_allocate = 0;
-	struct AM_Alignment_Header_Info header_new;
-
-	if(	sa_ovf_add_size_t( size_new, AM_HEADER_SIZE, &size_to_allocate ) == true )
-		return SA_ALLOC_OVERFLOW;
-
-	raw_memory_pointer_new = _aligned_offset_realloc(
-		raw_memory_pointer_old, size_to_allocate, alignment, AM_HEADER_SIZE
-	);
-	if(	raw_memory_pointer_new == NULL )
-		return SA_ALLOC_FAILURE;
-
-	header_new = (struct AM_Alignment_Header_Info) { .alignment = alignment };
-	memcpy( raw_memory_pointer_new, &header_new, AM_HEADER_SIZE );
-	result_pointer = (void *) ((char *) raw_memory_pointer_new + AM_HEADER_SIZE);
-
-	memcpy( out_buffer_pointer, &result_pointer, sizeof(void *) );
-	return SA_ALLOC_SUCCESS;
-}
-
-#	elif defined AM_BACKEND_STANDARD || defined AM_BACKEND_POSIX
-
-static enum sa_allocation_status am_aligned_realloc_standard_posix(
-		void * out_buffer_pointer, void * pointer,
-		size_t size_old, size_t size_new, size_t alignment
-	)
-{
-	void* new_pointer = NULL,
-		* result_pointer = NULL,
-		* raw_memory_pointer = NULL;
-	size_t
-		size_to_allocate = 0,
-		header_information_size_aligned = 0;
-	struct AM_Alignment_Header_Info header_new;
-
-	if(	sa_ovf_round_up_size_t(
-			AM_HEADER_SIZE, alignment, &header_information_size_aligned
-		) == true ||
-		sa_ovf_add_size_t( size_new, header_information_size_aligned, &size_to_allocate) == true)
-		return SA_ALLOC_OVERFLOW;
-
-	new_pointer = am_aligned_allocation( alignment, size_new, &raw_memory_pointer );
 	if(	new_pointer == NULL )
-		return SA_ALLOC_FAILURE;
+		return NULL;
 
-	assert_m(
-		raw_memory_pointer != NULL,
-		"If there is a result pointer there must be and a raw pointer"
-	);
-
-	header_new = (struct AM_Alignment_Header_Info) {
-		.alignment					= alignment,
-		.user_memory_allocated_size	= size_new
-	};
-
-	memcpy(
-		(char *) new_pointer - AM_HEADER_SIZE,
-		&header_new,
-		AM_HEADER_SIZE
+	new_pointer = am_aligned_malloc_finish(
+		new_pointer, raw_memory_pointer_new, alignment, size_new
 	);
 
 	memcpy(
 		new_pointer,
-		pointer,
-		(size_old > size_new ? size_new : size_old)
+		original_pointer,
+		(size_old > size_new) ? size_new : size_old
 	);
 
-	am_aligned_free( pointer );
-	result_pointer = new_pointer;
+	am_aligned_free(original_pointer);
 
-	memcpy( out_buffer_pointer, &result_pointer, sizeof(void *) );
-	return SA_ALLOC_SUCCESS;
+	return new_pointer;
 }
+#endif /* AM_BACKEND_POSIX || AM_BACKEND_STANDARD */
 
-#	else /* fallback */
-
-static enum sa_allocation_status am_aligned_realloc_fallback(
-		void * out_buffer_pointer, void * pointer, void * raw_memory_pointer_old,
-		size_t size_old, size_t size_new, size_t alignment
+#	ifdef AM_BACKEND_WINDOWS
+static void * am_aligned_realloc_WINDOWS(
+		void * restrict original_pointer, size_t size_new, size_t alignment
 	)
 {
-	void
-		* result_pointer = NULL,
-		* data_source_pointer = NULL,
-		* raw_memory_pointer_new = NULL;
-#if AM_ALIGN_BITWISE == 0
-	size_t remainder = 0;
-#endif
-	size_t
-		size_to_allocate = 0,
-		header_information_size_required = 0;
-	uintptr_t
-		address = 0,
-		aligned = 0;
-	ptrdiff_t offset_old = (char *) pointer - (char *) raw_memory_pointer_old;
-	struct AM_Alignment_Header_Info header_new;
+	assert_m(original_pointer	!= NULL,"No memory pointer found"					);
+	assert_m(size_new			> 0,	"No allocation size found"					);
+	assert_m(alignment			> 0,	"Alignment is a divider and can not be zero");
 
-	if(	sa_ovf_add_size_t(
-			alignment - 1, AM_HEADER_SIZE, &header_information_size_required
-		) == true ||
-		sa_ovf_add_size_t(header_information_size_required, size_new, &size_to_allocate) == true)
-		return SA_ALLOC_OVERFLOW;
+	assert_mf(
+		(alignment & (alignment - 1)) == 0,
+		"Alignment must be a power of two for windows backend (alignment: %zu)", alignment
+	);
 
-	raw_memory_pointer_new = realloc( raw_memory_pointer_old, size_to_allocate );
+	size_t size_to_allocate;
+	if(	sa_ovf_add_size_t( size_new, AM_HEADER_SIZE, &size_to_allocate ) == true )
+		return NULL;
+
+	assert_m(AM_HEADER_SIZE < size_to_allocate, "Header offset must be less than allocation size");
+
+	void * raw_memory_pointer_new = _aligned_offset_realloc(
+		(unsigned char *) original_pointer - AM_HEADER_SIZE, size_to_allocate, alignment,
+		AM_HEADER_SIZE
+	);
 	if(	raw_memory_pointer_new == NULL )
-		return SA_ALLOC_FAILURE;
+		return NULL;
 
-	address = (uintptr_t) raw_memory_pointer_new + (uintptr_t) AM_HEADER_SIZE;
-
-/* overflow is mathematically impossible here */
-#		if AM_ALIGN_BITWISE == 1
-	aligned = (address + alignment - 1) & ~(uintptr_t)(alignment - 1);
-#		else
-	remainder = address % alignment;
-	aligned = (remainder != 0)
-		? address + alignment - remainder
-		: address;
-#		endif
-
-	assert_m( aligned >= address, "Impossible address overflow" );
-
-	data_source_pointer = (void *)((uintptr_t) raw_memory_pointer_new + (uintptr_t) offset_old );
-
-	if(	aligned != (uintptr_t) data_source_pointer )
-		memmove(
-			(void *) aligned,
-			data_source_pointer,
-			(size_old < size_new) ? size_old : size_new
-		);
-
-	header_new = (struct AM_Alignment_Header_Info) {
-#				if AM_HAS_RAW_MEMORY_POINTER			== 1
-		.raw_memory_pointer			= raw_memory_pointer_new,
-#				endif
-#				if AM_HAS_ALIGNMENT						== 1
-		.alignment					= alignment,
-#				endif
-#				if AM_HAS_USER_MEMORY_ALLOCATED_SIZE	== 1
-		.user_memory_allocated_size	= size_new
-#				endif
-	};
-
+	struct AM_Alignment_Header_Info header_new = { .alignment = alignment };
 	memcpy(
-		(char *) aligned - AM_HEADER_SIZE,
+		raw_memory_pointer_new,
 		&header_new,
 		AM_HEADER_SIZE
 	);
 
-	result_pointer = (void *) aligned;
-
-	memcpy( out_buffer_pointer, &result_pointer, sizeof(void *) );
-	return SA_ALLOC_SUCCESS;
+	return (void *) ((unsigned char *) raw_memory_pointer_new + AM_HEADER_SIZE );
 }
-#	endif /* AM_BACKEND_WINDOWS */
+
+#	elif defined AM_BACKEND_STANDARD
+static void * am_aligned_realloc_STANDARD(
+		void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment
+	)
+{
+	assert_m(original_pointer	!= NULL,"No memory pointer found"					);
+	assert_m(size_new			> 0,	"No allocation size found"					);
+	assert_m(size_old			> 0,	"No reallocation size found"				);
+	assert_m(alignment			> 0,	"Alignment is a divider and can not be zero");
+
+	size_t size_to_allocate, header_information_size_aligned;
+	if(	am_aligned_malloc_validate_STANDARD(
+			alignment, size_new, &size_to_allocate, &header_information_size_aligned
+		) == false )
+		return NULL;
+
+	void* raw_memory_pointer_new = NULL,
+		* new_pointer = am_aligned_allocation_STANDARD(
+		alignment, size_to_allocate, header_information_size_aligned, &raw_memory_pointer_new
+	);
+
+	return am_aligned_realloc_copy_STANDARD_POSIX(
+		original_pointer, size_old, size_new, alignment, raw_memory_pointer_new, new_pointer
+	);
+}
+
+#	elif defined AM_BACKEND_POSIX
+static void * am_aligned_realloc_POSIX(
+		void * restrict original_pointer, size_t size_old, size_t size_new, size_t alignment
+	)
+{
+	assert_m(original_pointer	!= NULL,"No memory pointer found"					);
+	assert_m(size_new			> 0,	"No allocation size found"					);
+	assert_m(size_old			> 0,	"No reallocation size found"				);
+	assert_m(alignment			> 0,	"Alignment is a divider and can not be zero");
+
+	size_t size_to_allocate, header_information_size_aligned;
+	if(	am_aligned_malloc_validate_POSIX(
+			alignment, size_new, &size_to_allocate, &header_information_size_aligned
+		) == false )
+		return NULL;
+
+	void* raw_memory_pointer_new = NULL,
+		* new_pointer = am_aligned_allocation_POSIX(
+		alignment, size_to_allocate, header_information_size_aligned, &raw_memory_pointer_new
+	);
+
+	return am_aligned_realloc_copy_STANDARD_POSIX(
+		original_pointer, size_old, size_new, alignment, raw_memory_pointer_new, new_pointer
+	);
+}
+
+#	elif defined AM_BACKEND_FALLBACK
+static void * am_aligned_realloc_FALLBACK(
+		void * original_pointer, void * raw_memory_pointer, size_t size_old, size_t size_new,
+		size_t alignment
+	)
+{
+	assert_m(original_pointer	!= NULL,"No memory pointer found"					);
+	assert_m(raw_memory_pointer	!= NULL,"No raw memory pointer found"				);
+	assert_m(size_new			> 0,	"No allocation size found"					);
+	assert_m(size_old			> 0,	"No reallocation size found"				);
+	assert_m(alignment			> 0,	"Alignment is a divider and can not be zero");
+
+	size_t size_to_allocate;
+	if(	am_aligned_malloc_validate_FALLBACK(alignment, size_new, &size_to_allocate) == false )
+		return NULL;
+
+	size_t offset_old = (size_t) ((uintptr_t) original_pointer - (uintptr_t) raw_memory_pointer);
+
+	void * raw_memory_pointer_new = realloc(raw_memory_pointer, size_to_allocate);
+	if(	raw_memory_pointer_new == NULL )
+		return NULL;
+
+	void * result_pointer = am_aligned_align_pointer_FALLBACK(
+		(unsigned char *) raw_memory_pointer_new, (uintptr_t) alignment
+	);
+
+	if(	result_pointer != (void *) ((unsigned char *) raw_memory_pointer_new + offset_old) )
+		memmove(
+			result_pointer,
+			(void *) ((unsigned char *) raw_memory_pointer_new + offset_old),
+			(size_old < size_new) ? size_old : size_new
+		);
+
+	am_aligned_header_write(result_pointer, raw_memory_pointer_new, alignment, size_new);
+
+	return result_pointer;
+}
+
+#	else
+#		error "No AM_BACKEND_* macro found"
+#	endif
+
+void * am_aligned_realloc_array(
+		void * restrict original_pointer, size_t elements_amount, size_t element_size,
+		bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	size_t total_bytes;
+	if(	assert_check_m(
+			original_pointer != NULL, "No memory block found for reallocation"
+		) == false ||
+		(total_bytes = sa_check_array_bounds(
+			elements_amount, element_size)
+		) == 0 )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	*are_arguments_valid_pointer = true;
+
+	return am_aligned_realloc_private(original_pointer, total_bytes);
+}
+
+static void * am_aligned_realloc_private(void * restrict original_pointer, size_t size_new) {
+	assert_m(original_pointer	!= NULL,"No memory pointer found"					);
+	assert_m(size_new			> 0,	"No allocation size found"					);
+
+	struct AM_Alignment_Header_Info header_old;
+	memcpy(
+		&header_old,
+		(unsigned char *) original_pointer - AM_HEADER_SIZE,
+		AM_HEADER_SIZE
+	);
+
+#	ifdef AM_BACKEND_WINDOWS
+
+	return am_aligned_realloc_WINDOWS(original_pointer, size_new, header_old.alignment);
+
+#	elif defined AM_BACKEND_POSIX
+
+	return am_aligned_realloc_POSIX(
+		original_pointer, header_old.user_memory_allocated_size, size_new, header_old.alignment
+	);
+
+#	elif defined AM_BACKEND_STANDARD
+
+	return am_aligned_realloc_STANDARD(
+		original_pointer, header_old.user_memory_allocated_size, size_new, header_old.alignment
+	);
+
+#	elif defined AM_BACKEND_FALLBACK
+
+	return am_aligned_realloc_FALLBACK(
+		original_pointer, header_old.raw_memory_pointer, header_old.user_memory_allocated_size,
+		size_new, header_old.alignment
+	);
+
+#	else
+#		error "No AM_BACKEND_* macro found"
+#	endif
+}
 #endif /* AM_NO_REALLOC */
 
-void am_aligned_free( void * restrict pointer ) {
-	if(	assert_check_m( pointer != NULL, "No memory block to free found" ) == false )
+void am_aligned_free(void * restrict buffer_pointer) {
+	if(	assert_check_m(buffer_pointer != NULL, "No memory block to free found") == false )
 		return;
 
 #ifdef AM_BACKEND_WINDOWS
 
-	_aligned_free( (char *)pointer - AM_HEADER_SIZE );
+	_aligned_free((unsigned char *) buffer_pointer - AM_HEADER_SIZE );
 
 #else
 
 	struct AM_Alignment_Header_Info header;
 	memcpy(
 		&header,
-		(char *) pointer - AM_HEADER_SIZE,
+		(unsigned char *) buffer_pointer - AM_HEADER_SIZE,
 		AM_HEADER_SIZE
 	);
 
@@ -590,7 +610,7 @@ void am_aligned_free( void * restrict pointer ) {
 	/* overflow isn't possible because its backed on same logic within an allocation function */
 	const size_t original_pointer_offset =
 		(AM_HEADER_SIZE + header.alignment - 1) & ~(size_t)(header.alignment - 1);
-	free( (char *)pointer - original_pointer_offset );
+	free((unsigned char *) buffer_pointer - original_pointer_offset );
 
 #	else /* AM_BACKEND_FALLBACK, AM_NO_REALLOC */
 
@@ -601,120 +621,459 @@ void am_aligned_free( void * restrict pointer ) {
 #endif /* AM_BACKEND_WINDOWS */
 }
 
-/* Function:
- * allocate aligned memory block
- *
- * Precondition:
- * correct arguments
- *
- * Parameters:
- * alignment				- desired address alignment
- * size						- size of memory block to allocate
- * out_raw_memory_pointer	- original memory block pointer
- *
- * Returns:
- * pointer					- block was allocated
- * NULL						- failed to allocate block
- */
-static void * am_aligned_allocation(
-		size_t alignment, size_t size, void ** restrict out_raw_memory_pointer
+void * am_aligned_malloc_array(
+		size_t alignment, size_t elements_amount, size_t element_size,
+		bool are_arguments_valid_pointer[static restrict 1]
 	)
 {
-	assert_m( out_raw_memory_pointer != NULL, "No memory pointer to save specified" );
-	assert_mf(
-		size > 0 && size <= SIZE_MAX - AM_HEADER_SIZE,
-		"Allocation size must leave space for the information (size: %zu)", size
-	);
-	assert_m( alignment > 0, "Alignment is a divider and can not be zero" );
+	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
 
-	void * raw_memory_pointer = NULL;
-
-#ifdef AM_BACKEND_FALLBACK
-
-	assert_m(
-		alignment <= SIZE_MAX - AM_HEADER_SIZE - size + 1,
-		"Alignment does not leave enough space for the size and its information"
-	);
-
-	size_t size_to_allocate = size + alignment - 1 + AM_HEADER_SIZE;
-	assert_m( size_to_allocate >= size, "Allocation size overflow" );
-
-	raw_memory_pointer = malloc( size_to_allocate );
-	if(	raw_memory_pointer == NULL ) return NULL;
-
-	/*  no overflow possible after malloc */
-	uintptr_t address = (uintptr_t)raw_memory_pointer + (uintptr_t)AM_HEADER_SIZE;
-	uintptr_t aligned = 0;
-
-#	if AM_ALIGN_BITWISE == 1
-
-	aligned = (address + alignment - 1) & ~(uintptr_t)(alignment - 1);
-
-#	else /* AM_ALIGN_BITWISE == 0 */
-
-	size_t remainder = address % alignment;
-	aligned = (remainder != 0)
-		? address + alignment - remainder
-		: address;
-#	endif /* AM_ALIGN_BITWISE == 1 */
-
-	*out_raw_memory_pointer = raw_memory_pointer;
-	return (void *) aligned;
-
-#elif defined AM_BACKEND_WINDOWS
-
-	raw_memory_pointer = _aligned_offset_malloc(
-		size + AM_HEADER_SIZE,
-		alignment,
-		AM_HEADER_SIZE
-	);
-	if(	raw_memory_pointer == NULL ) return NULL;
-
-	*out_raw_memory_pointer = raw_memory_pointer;
-
-	return (void*)((char *)raw_memory_pointer + AM_HEADER_SIZE);
-
-#else /* AM_BACKEND_STANDARD, AM_BACKEND_POSIX */
-
-	const size_t header_information_size_aligned =
-		(AM_HEADER_SIZE + alignment - 1) & ~(size_t)(alignment - 1);
-
-	assert_m(
-		size <= SIZE_MAX - header_information_size_aligned,
-		"Allocation size must leave space for the information"
-	);
-
-#	ifdef AM_BACKEND_STANDARD
-
-	size_t to_allocate = size + header_information_size_aligned;
-
-#		if PP_STANDARD_C_IS_IN_RANGE_KNOWN(PP_STANDARD_C_2011, PP_STANDARD_C_2017)\
-		|| PP_STANDARD_C_CURRENT == PP_STANDARD_C_UNKNOWN
-
-	if(	assert_check_m(
-			to_allocate <= SIZE_MAX - (alignment - 1),
-			"Allocation size must leave space for the information"
-		) == false )
+	if(	total_bytes == 0 ) {
+		*are_arguments_valid_pointer = false;
 		return NULL;
+	}
 
-	to_allocate = (to_allocate + alignment - 1) & ~(size_t)(alignment - 1);
+	return am_aligned_malloc(alignment, total_bytes, are_arguments_valid_pointer);
+}
 
-#		endif
+#ifdef AM_BACKEND_WINDOWS
+static inline bool am_aligned_malloc_validate_WINDOWS(
+		size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer
+	)
+{
+	assert_m(alignment					> 0,	"Alignment is a divider and can not be zero");
+	assert_m(size_to_allocate_pointer	!= NULL,"No allocation size storage found"			);
 
-	raw_memory_pointer = aligned_alloc( alignment, to_allocate );
+	return
+		( assert_check_mf(
+			(alignment & (alignment - 1)) == 0,
+			"Alignment must be a power of two for windows backend (alignment: %zu)", alignment
+		) == false ||
+		sa_ovf_add_size_t(
+			size, AM_HEADER_SIZE, size_to_allocate_pointer
+		) == true )
+		? false
+		: true;
+}
+
+static void * am_aligned_malloc_WINDOWS(
+		size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero");
+
+	size_t size_to_allocate;
+	if(	am_aligned_malloc_validate_WINDOWS(alignment, size, &size_to_allocate) == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	void* raw_memory_pointer = NULL,
+		* result_pointer = am_aligned_allocation_WINDOWS(
+		alignment, size_to_allocate, &raw_memory_pointer
+	);
+
+	*are_arguments_valid_pointer = true;
+
+	return am_aligned_malloc_finish(result_pointer, raw_memory_pointer, alignment, size);
+}
+
+static void * am_aligned_allocation_WINDOWS(
+		size_t alignment, size_t size_to_allocate,
+		void * restrict * restrict out_raw_memory_pointer
+	)
+{
+	assert_m(out_raw_memory_pointer	!= NULL,	"No memory pointer to save specified"			);
+	assert_m(size_to_allocate		> 0,		"No allocation size found"						);
+	assert_m(alignment				> 0,		"Alignment is a divider and can not be zero"	);
+	assert_m(AM_HEADER_SIZE < size_to_allocate,"Header offset must be less than allocation size");
+
+	assert_mf(
+		(alignment & (alignment - 1)) == 0,
+		"Alignment must be a power of two for windows backend (alignment: %zu)", alignment
+	);
+
+	void * raw_memory_pointer = _aligned_offset_malloc(
+		size_to_allocate, alignment, AM_HEADER_SIZE
+	);
+
 	if(	raw_memory_pointer == NULL )
 		return NULL;
 
-#	else /* AM_BACKEND_POSIX */
+	*out_raw_memory_pointer = raw_memory_pointer;
 
-	if(	posix_memalign(
-			&raw_memory_pointer, alignment, size + header_information_size_aligned ) != 0
-		) return NULL;
+	return (void *) ((char *) raw_memory_pointer + AM_HEADER_SIZE);
+}
+#endif /* AM_BACKEND_WINDOWS */
 
-#	endif /* AM_BACKEND_STANDARD */
+#ifdef AM_BACKEND_POSIX
+static inline bool am_aligned_malloc_validate_POSIX(
+		size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer,
+		size_t * restrict header_information_size_aligned_pointer
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero" );
+	assert_m(size_to_allocate_pointer				!= NULL, "No allocation size storage found" );
+	assert_m(header_information_size_aligned_pointer!= NULL, "No allocation size storage found" );
+
+	return
+		( assert_check_mf(
+			(alignment & (alignment - 1)) == 0,
+			"Alignment must be a power of two for POSIX backend (alignment: %zu)", alignment
+		) == false ||
+		assert_check_mf(
+			alignment % sizeof(void *) == 0,
+			"Alignment must be a multiple of size of pointer (alignment: %zu)", alignment
+		) == false ||
+		sa_ovf_round_up_size_t(
+			AM_HEADER_SIZE, alignment, header_information_size_aligned_pointer
+		) == true ||
+		sa_ovf_add_size_t(
+			size, *header_information_size_aligned_pointer, size_to_allocate_pointer
+		) == true )
+		? false
+		: true;
+}
+
+static void * am_aligned_malloc_POSIX(
+		size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero" );
+
+	size_t size_to_allocate, header_information_size_aligned;
+	if(	am_aligned_malloc_validate_POSIX(
+			alignment, size, &size_to_allocate, &header_information_size_aligned
+		) == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	void* raw_memory_pointer = NULL,
+		* result_pointer = am_aligned_allocation_POSIX(
+		alignment, size_to_allocate, header_information_size_aligned, &raw_memory_pointer
+	);
+
+	*are_arguments_valid_pointer = true;
+
+	return am_aligned_malloc_finish(result_pointer, raw_memory_pointer, alignment, size);
+}
+
+static void * am_aligned_allocation_POSIX(
+		size_t alignment, size_t size_to_allocate, size_t header_information_size_aligned,
+		void * restrict * restrict out_raw_memory_pointer
+	)
+{
+	assert_m(out_raw_memory_pointer	!= NULL,"No memory pointer to save specified"		);
+	assert_m(size_to_allocate		> 0,	"No allocation size found"					);
+	assert_m(alignment				> 0,	"Alignment is a divider and can not be zero");
+
+	assert_mf(
+		(alignment & (alignment - 1)) == 0,
+		"Alignment must be a power of two for POSIX backend (alignment: %zu)", alignment
+	);
+	assert_mf(
+		alignment % sizeof(void *) == 0,
+		"Alignment must be a multiple of size of pointer (alignment: %zu)", alignment
+	);
+
+	void * raw_memory_pointer = NULL;
+	if(	posix_memalign(&raw_memory_pointer, alignment, size_to_allocate ) != 0 )
+		return NULL;
 
 	*out_raw_memory_pointer = raw_memory_pointer;
-	return (void *)((char *)raw_memory_pointer + header_information_size_aligned);
 
-#endif /* AM_BACKEND_FALLBACK */
+	return (void *) ((char *) raw_memory_pointer + header_information_size_aligned);
 }
+#endif /* AM_BACKEND_POSIX */
+
+#ifdef AM_BACKEND_FALLBACK
+static inline bool am_aligned_malloc_validate_FALLBACK(
+		size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer
+	)
+{
+	assert_m(alignment					> 0,		"Alignment is a divider and can not be zero");
+	assert_m(size_to_allocate_pointer	!= NULL,	"No allocation size storage found"			);
+
+	size_t header_information_size_aligned;
+
+	return (
+#	if AM_ALIGN_BITWISE == 1
+		assert_check_mf(
+			(alignment & (alignment - 1)) == 0,
+			"Alignment must be a power of two for fallback backend (alignment: %zu)", alignment
+		) == false ||
+#	endif
+		assert_check_mf(
+			(size_t) (uintptr_t) alignment == alignment,
+			"Alignment must be representable by uintptr_t (alignment: %zu)", alignment
+		) == false ||
+		sa_ovf_add_size_t(
+			alignment - 1, AM_HEADER_SIZE, &header_information_size_aligned
+		) == true ||
+		sa_ovf_add_size_t(
+			header_information_size_aligned, size, size_to_allocate_pointer
+		) == true )
+		? false
+		: true;
+}
+
+static void * am_aligned_malloc_FALLBACK(
+		size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero" );
+
+	size_t size_to_allocate;
+	if(	am_aligned_malloc_validate_FALLBACK(alignment, size, &size_to_allocate) == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	void* raw_memory_pointer = NULL,
+		* result_pointer = am_aligned_allocation_FALLBACK(
+		alignment, size_to_allocate, &raw_memory_pointer
+	);
+
+	*are_arguments_valid_pointer = true;
+
+	return am_aligned_malloc_finish(result_pointer, raw_memory_pointer, alignment, size);
+}
+
+static void * am_aligned_allocation_FALLBACK(
+		size_t alignment, size_t size_to_allocate,
+		void * restrict * restrict out_raw_memory_pointer
+	)
+{
+	assert_m(out_raw_memory_pointer	!= NULL,"No memory pointer to save specified"		);
+	assert_m(size_to_allocate		> 0,	"No allocation size found"					);
+	assert_m(alignment				> 0,	"Alignment is a divider and can not be zero");
+
+	void * raw_memory_pointer = malloc(size_to_allocate);
+	if(	raw_memory_pointer == NULL )
+		return NULL;
+
+	*out_raw_memory_pointer = raw_memory_pointer;
+
+	return am_aligned_align_pointer_FALLBACK(
+		(unsigned char *) raw_memory_pointer, (uintptr_t) alignment
+	);
+}
+
+static void * am_aligned_align_pointer_FALLBACK(
+		unsigned char * restrict raw_memory_pointer, uintptr_t alignment
+	)
+{
+	assert_m(alignment			> 0,	"Alignment is a divider and can not be zero");
+	assert_m(raw_memory_pointer	!= NULL,"No raw memory pointer found"				);
+
+	uintptr_t address = (uintptr_t) (raw_memory_pointer + AM_HEADER_SIZE);
+
+#	if AM_ALIGN_BITWISE == 1
+
+	assert_mf(
+		(alignment & (alignment - 1)) == 0,
+		"Alignment must be a power of two for fallback backend (alignment: %zu)", alignment
+	);
+
+	uintptr_t padding = ((uintptr_t) 0 - address) & (alignment - 1);
+
+#	else
+
+	uintptr_t remainder = address % alignment;
+	uintptr_t padding = (remainder != 0)
+		? alignment - remainder
+		: 0;
+
+#	endif
+
+	return (raw_memory_pointer + AM_HEADER_SIZE) + (size_t) padding;
+}
+#endif /* AM_BACKEND_FALLBACK */
+
+#ifdef AM_BACKEND_STANDARD
+static inline bool am_aligned_malloc_validate_STANDARD(
+		size_t alignment, size_t size, size_t * restrict size_to_allocate_pointer,
+		size_t * restrict header_information_size_aligned_pointer
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero" );
+	assert_m(size_to_allocate_pointer				!= NULL, "No allocation size storage found" );
+	assert_m(header_information_size_aligned_pointer!= NULL, "No allocation size storage found" );
+
+	return
+		( assert_check_mf(
+			(alignment & (alignment - 1)) == 0,
+			"Alignment must be a power of two for standard backend (alignment: %zu)", alignment
+		) == false ||
+		sa_ovf_round_up_size_t(
+			AM_HEADER_SIZE, alignment, header_information_size_aligned_pointer
+		) == true ||
+		sa_ovf_add_size_t(
+			size, *header_information_size_aligned_pointer, size_to_allocate_pointer
+		) == true
+#	if PP_STANDARD_C_CURRENT == PP_STANDARD_C_2011 ||\
+		PP_STANDARD_C_CURRENT == PP_STANDARD_C_UNKNOWN
+		|| sa_ovf_round_up_size_t(
+			*size_to_allocate_pointer, alignment, size_to_allocate_pointer
+		) == true
+#	endif
+		)
+		? false
+		: true;
+}
+
+static void * am_aligned_malloc_STANDARD(
+		size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	assert_m(alignment > 0, "Alignment is a divider and can not be zero" );
+
+	size_t size_to_allocate, header_information_size_aligned;
+	if(	am_aligned_malloc_validate_STANDARD(
+			alignment, size, &size_to_allocate, &header_information_size_aligned
+		) == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+	*are_arguments_valid_pointer = true;
+
+	void* raw_memory_pointer = NULL,
+		* result_pointer = am_aligned_allocation_STANDARD(
+		alignment, size_to_allocate, header_information_size_aligned, &raw_memory_pointer
+	);
+
+	return am_aligned_malloc_finish(result_pointer, raw_memory_pointer, alignment, size);
+}
+
+static void * am_aligned_allocation_STANDARD(
+		size_t alignment, size_t size_to_allocate, size_t header_information_size_aligned,
+		void * restrict * restrict out_raw_memory_pointer
+	)
+{
+	assert_m(out_raw_memory_pointer	!= NULL,"No memory pointer to save specified"		);
+	assert_m(size_to_allocate		> 0,	"No allocation size found"					);
+	assert_m(alignment				> 0,	"Alignment is a divider and can not be zero");
+
+	void * raw_memory_pointer = aligned_alloc(alignment, size_to_allocate);
+	if(	raw_memory_pointer == NULL )
+		return NULL;
+
+	*out_raw_memory_pointer = raw_memory_pointer;
+	return (void *) ((char *) raw_memory_pointer + header_information_size_aligned);
+}
+#endif /* AM_BACKEND_STANDARD */
+
+void * am_aligned_malloc(
+		size_t alignment, size_t size, bool are_arguments_valid_pointer[static restrict 1]
+	)
+{
+	if(	assert_check_m(size != 0, "Amount of bytes for allocation shouldn't be zero") == false ||
+		assert_check_m(alignment != 0, "Alignment shouldn't be zero, it's a divider") == false )
+		return am_set_flag_return_pointer(are_arguments_valid_pointer, false, NULL);
+
+#ifdef AM_BACKEND_STANDARD
+	return am_aligned_malloc_STANDARD(alignment, size, are_arguments_valid_pointer);
+#elif defined AM_BACKEND_FALLBACK
+	return am_aligned_malloc_FALLBACK(alignment, size, are_arguments_valid_pointer);
+#elif defined AM_BACKEND_POSIX
+	return am_aligned_malloc_POSIX(alignment, size, are_arguments_valid_pointer);
+#elif defined AM_BACKEND_WINDOWS
+	return am_aligned_malloc_WINDOWS(alignment, size, are_arguments_valid_pointer);
+#else
+#	error "No AM_BACKEND_* macro found"
+#endif
+}
+
+static inline void * am_set_flag_return_pointer(
+		bool flag_storage_pointer[static restrict 1], bool flag_to_set, void * restrict pointer
+	)
+{
+	*flag_storage_pointer = flag_to_set;
+
+	return pointer;
+}
+
+/* Function:
+ * write allocation information to a header
+ *
+ * Precondition:
+ * raw_memory_pointer	- shouldn't be NULL if result_pointer isn't NULL
+ *
+ * Parameters:
+ * result_pointer		- aligned memory block pointer
+ * raw_memory_pointer	- original memory block pointer
+ * alignment			- address alignment
+ * size					- size of memory block
+ *
+ * Returns:
+ * pointer				- header data written
+ * NULL					- no aligned memory block found
+ */
+static void * am_aligned_malloc_finish(
+		void * restrict result_pointer, void * restrict raw_memory_pointer, size_t alignment,
+		size_t size
+	)
+{
+	if(	result_pointer == NULL )
+		return NULL;
+
+	assert_m(
+		raw_memory_pointer != NULL, "If there is a result pointer there must be and a raw pointer"
+	);
+
+#if AM_HAS_HEADER == 1
+	am_aligned_header_write(result_pointer, raw_memory_pointer, alignment, size);
+#endif /* AM_HAS_HEADER == 1 */
+
+#if defined(UINTPTR_MAX) && defined(AM_HAVE_LINEAR_ADDRESS_SPACE_AND_UINTPTR_T_ARITHMETIC) &&\
+	AM_HAVE_LINEAR_ADDRESS_SPACE_AND_UINTPTR_T_ARITHMETIC == 1
+	assert_m(
+		( (uintptr_t)result_pointer % alignment) == 0,
+		"Computed aligned address is not aligned"
+	);
+#endif /* UINTPTR_MAX */
+
+	return result_pointer;
+}
+
+#if AM_HAS_HEADER == 1
+/* Function:
+ * write allocation information to a header
+ *
+ * Precondition:
+ * result_pointer		- isn't NULL
+ *
+ * Parameters:
+ * result_pointer		- aligned memory block pointer
+ * raw_memory_pointer	- original memory block pointer
+ * alignment			- address alignment
+ * size					- size of memory block
+ */
+static void am_aligned_header_write(
+		void * restrict result_pointer, void * restrict raw_memory_pointer, size_t alignment,
+		size_t size
+	)
+{
+	assert_m(result_pointer != NULL, "No storage to data to found");
+
+	struct AM_Alignment_Header_Info header;
+
+#	if AM_HAS_RAW_MEMORY_POINTER			== 1
+	header.raw_memory_pointer			= raw_memory_pointer;
+#	else
+	(void) raw_memory_pointer;
+#	endif
+
+#	if AM_HAS_USER_MEMORY_ALLOCATED_SIZE	== 1
+	header.user_memory_allocated_size	= size;
+#	else
+	(void) size;
+#	endif
+
+#	if AM_HAS_ALIGNMENT						== 1
+	header.alignment					= alignment;
+#	else
+	(void) alignment;
+#	endif
+
+	memcpy(
+		(unsigned char *) result_pointer - AM_HEADER_SIZE,
+		&header,
+		AM_HEADER_SIZE
+	);
+}
+#endif /* AM_HAS_HEADER == 1 */
