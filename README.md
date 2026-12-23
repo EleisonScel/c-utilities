@@ -90,6 +90,19 @@ Fast and lightweight pseudo-random number generator with a minimal overhead, bas
 > **Bounded random numbers** - function calls lcg_rand32_max(max) and lcg_rand64_max(max) returns values in range of [0; max - 1].  
 > Requires C99.  
 
+### safe_alloc
+Safe array allocation with validation of arguments and required memory size.
+- `sa_check_array_bounds(elements_amount, element_size)` - returns the required allocation size in bytes or `0` on invalid arguments.   
+- `sa_malloc_array(elements_amount, element_size, is_size_valid_pointer)` - safe version of malloc with array bounds checking.   
+- `sa_calloc_array(elements_amount, element_size, is_size_valid_pointer)` - safe version of calloc with guaranteed array bounds checking.   
+- `sa_realloc_array(original_pointer, elements_amount, element_size, is_size_valid_pointer)` - safe version of realloc with array bounds checking.   
+- `sa_recalloc_array(original_pointer, nullification_from_element, elements_amount_new, element_size, is_size_valid_pointer)` - safe version of realloc with nullification of a specified data with array bounds checking.
+> `is_size_valid_pointer` - is used as an output flag: false indicates invalid arguments, true indicates valid arguments and an allocation or reallocation attempt, it must not be `NULL`.   
+> `sa_realloc_array`, `sa_recalloc_array` - require a non-`NULL` pointer to a previously allocated memory block, on allocation failure the original memory pointer remaines valid.
+> `sa_recalloc_array` - nullifies memory from `nullification_from_element` to the end of the new array;   
+> `nullification_from_element` in `sa_recalloc_array` - must not exceed `elements_amount_new`.   
+> Requires C99.   
+
 ### safe_shift
 Portable checked bitwise shifts with well-defined wrapping   
 - `sa_safe_shl_<type>` - signed left shifts do a bitwise truncation.   
