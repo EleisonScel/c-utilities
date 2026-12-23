@@ -5,6 +5,26 @@ A collection of C utilities: aligned memory allocation with multiple backends, e
 
 ## Modules
 
+### aligned_memory
+Portable C library for aligned memory allocation, reallocation and deallocation.  
+Automatically selects a suitable backend or allows forcing one:
+1. Windows: `_aligned_offset_malloc`, `_aligned_offset_realloc`, `_aligned_free`
+2. POSIX: `posix_memalign`
+3. Standard C: `aligned_alloc`
+4. Fallback: standard `malloc` with manual alignment calculation
+- `am_aligned_free(pointer)` - release an aligned memory block which must have been previously allocated by one of this module's functions.   
+- `am_aligned_malloc(alignment, size, are_arguments_valid_pointer)` - allocate an aligned memory block.
+- `am_aligned_malloc_array(alignment, elements_amount, element_size, are_arguments_valid_pointer)` - safe version of `am_aligned_malloc` with array bounds checking.
+- `am_aligned_calloc(alignment, elements_amount, element_size, are_arguments_valid_pointer)` - allocate zero-initialized aligned memory with array bounds checking.
+- `am_aligned_realloc(original_pointer, size_new, are_arguments_valid_pointer)` - reallocate an aligned memory block which must have been previously allocated by one of this module's functions.   
+- `am_aligned_realloc_array(original_pointer, elements_amount, element_size, are_arguments_valid_pointer)` - safe version of `am_aligned_realloc` with array bounds checking.
+- `am_aligned_recalloc(original_pointer, nullification_from_byte, size_new, are_arguments_valid_pointer)` - reallocate an aligned memory block which must have been previously allocated by one of this module's functions and zero out the memory from the specified byte offset to the end of the new memory block.   
+- `am_aligned_recalloc_array(original_pointer, nullification_from_element, elements_amount, element_size, are_arguments_valid_pointer)` - safe version of `am_aligned_recalloc` with array bounds checking.   
+> `are_arguments_valid_pointer` is used as an output flag: `false` indicates invalid arguments, `true` indicates valid arguments and an allocation or reallocation attempt.   
+> `am_aligned_realloc(pointer, 0, are_arguments_valid_pointer)` is **not** equivalent to `am_aligned_free(pointer)` - it returns NULL without releasing the memory block and sets the output flag to `false`.  
+> In C11 the size passed to `aligned_alloc` must be a multiple of alignment. The **library automatically rounds up** the internal allocation size when using the C11 backend.  
+> In C17 and later this requirement is removed. To avoid unnecessary overhead, the library does **not** round the size when compiled for C17 and later support. If your code relies on rounding, ensure the size is a multiple of alignment explicitly.   
+
 ### assert_m
 Flexible assert macros:
 - `assert_m(condition, message)` - assertion with a string message.  
