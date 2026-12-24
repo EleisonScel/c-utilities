@@ -23,173 +23,225 @@
 
 #	include <string.h> /* memset	*/
 
-#	include <stddef.h> /* size_t	*/
-#	include <stdlib.h> /* malloc	*/
-#	include <stdbool.h>/* bool		*/
+#	include <stdint.h> /* uint_least8_t	*/
+#	include <stddef.h> /* size_t		*/
+#	include <stdlib.h> /* malloc		*/
+#	include <stdbool.h>/* bool			*/
 
-static inline size_t sa_check_array_bounds(size_t elements_amount, size_t element_size);
+enum sa_result_status {
+	SA_RESULT_SUCCESS			= 0,
+	SA_RESULT_INVALID_ARGUMENT	= 1,
+	SA_RESULT_OVERFLOW			= 2,
+	SA_RESULT_ALLOCATION_FAILURE= 3,
+	SA_RESULT_AMOUNT			= 4
+};
+
+struct SA_Result_Bounds_Check {
+	size_t			size;
+	uint_least8_t	status;
+};
+
+struct SA_Result_Allocation {
+	void			* pointer;
+	uint_least8_t	status;
+};
+
+static inline struct SA_Result_Bounds_Check sa_array_bounds_check(size_t elements_amount, size_t element_size);
 
 /* Function:
  * safe version of malloc with array bounds checking
  *
- * Precondition:
- * is_size_valid_pointer- is not a NULL
- * elements_amount		- non-zero
- * element_size			- non-zero
+ * Preconditions:
+ * elements_amount	- non-zero
+ * element_size		- non-zero
  *
  * Parameters:
- * elements_amount		- desired amount of elements
- * element_size			- size of each element
- * is_size_valid_pointer- output flag indicating whether size is valid
+ * elements_amount	- desired amount of elements
+ * element_size		- size of each element
  *
  * Returns:
- * pointer				- allocation successful
- * NULL					- invalid size or allocation attempt failed
+ * .pointer			- pointer to allocated memory on SA_RESULT_SUCCESS, otherwise NULL
+ * .status			-
+ *		1. SA_RESULT_SUCCESS
+ *		2. SA_RESULT_INVALID_ARGUMENT
+ *		3. SA_RESULT_OVERFLOW
+ *		4. SA_RESULT_ALLOCATION_FAILURE
  */
-static inline void * sa_malloc_array(
-		size_t elements_amount, size_t element_size, bool is_size_valid_pointer[static restrict 1]
+static inline struct SA_Result_Allocation sa_malloc_array(
+		size_t elements_amount, size_t element_size
 	)
 {
-	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
+	struct SA_Result_Bounds_Check check = sa_array_bounds_check(elements_amount, element_size);
+	if(	check.status != SA_RESULT_SUCCESS )
+		return (struct SA_Result_Allocation) {
+			.pointer= NULL,
+			.status	= check.status
+		};
 
-	if(	total_bytes == 0 ) {
-		*is_size_valid_pointer = false;
-		return NULL;
-	}
+	void * result_pointer = malloc(check.size);
 
-	*is_size_valid_pointer = true;
-	return malloc(total_bytes);
+	return (struct SA_Result_Allocation) {
+		.pointer= result_pointer,
+		.status	= result_pointer != NULL
+			? SA_RESULT_SUCCESS
+			: SA_RESULT_ALLOCATION_FAILURE
+	};
 }
 
 /* Function:
- * safe version of calloc with array bounds checking
+ * safe version of calloc with guaranteed array bounds checking
  *
- * Precondition:
- * is_size_valid_pointer- is not a NULL
- * elements_amount		- non-zero
- * element_size			- non-zero
+ * Preconditions:
+ * elements_amount	- non-zero
+ * element_size		- non-zero
  *
  * Parameters:
- * elements_amount		- desired amount of elements
- * element_size			- size of each element
- * is_size_valid_pointer- output flag indicating whether size is valid
+ * elements_amount	- desired amount of elements
+ * element_size		- size of each element
  *
  * Returns:
- * pointer				- allocation successful
- * NULL					- invalid size or allocation attempt failed
+ * .pointer			- pointer to allocated memory on SA_RESULT_SUCCESS, otherwise NULL
+ * .status			-
+ *		1. SA_RESULT_SUCCESS
+ *		2. SA_RESULT_INVALID_ARGUMENT
+ *		3. SA_RESULT_OVERFLOW
+ *		4. SA_RESULT_ALLOCATION_FAILURE
  */
-static inline void * sa_calloc_array(
-		size_t elements_amount, size_t element_size, bool is_size_valid_pointer[static restrict 1]
+static inline struct SA_Result_Allocation sa_calloc_array(
+		size_t elements_amount, size_t element_size
 	)
 {
-	if(	sa_check_array_bounds( elements_amount, element_size ) == 0 ) {
-		*is_size_valid_pointer = false;
-		return NULL;
-	}
+	struct SA_Result_Bounds_Check check = sa_array_bounds_check(elements_amount, element_size);
+	if(	check.status != SA_RESULT_SUCCESS )
+		return (struct SA_Result_Allocation) {
+			.pointer= NULL,
+			.status	= check.status
+		};
 
-	*is_size_valid_pointer = true;
-	return calloc( elements_amount, element_size );
+	void * result_pointer = calloc(elements_amount, element_size);
+
+	return (struct SA_Result_Allocation) {
+		.pointer= result_pointer,
+		.status	= result_pointer != NULL
+			? SA_RESULT_SUCCESS
+			: SA_RESULT_ALLOCATION_FAILURE
+	};
 }
 
 /* Function:
  * safe version of realloc with array bounds checking
  *
- * Precondition:
+ * Preconditions:
  * original_pointer			- valid pointer to an allocated memory block
  * elements_amount			- non-zero
  * element_size				- non-zero
- * is_size_valid_pointer	- is not a NULL,
- *							 doesn't alias the memory pointed to by original_pointer
  *
  * Parameters:
  * original_pointer			- original memory pointer
  * elements_amount			- desired amount of elements
  * element_size				- size of each element
- * is_size_valid_pointer	- output flag indicating whether size is valid
  *
  * Returns:
- * pointer					- allocation successful
- * NULL						- invalid size or reallocation attempt failed
+ * .pointer					- new memory block on SA_RESULT_SUCCESS, otherwise original_pointer
+ * .status					-
+ *		1. SA_RESULT_SUCCESS
+ *		2. SA_RESULT_INVALID_ARGUMENT
+ *		3. SA_RESULT_OVERFLOW
+ *		4. SA_RESULT_ALLOCATION_FAILURE
  */
-static inline void * sa_realloc_array(
-		void * restrict original_pointer, size_t elements_amount, size_t element_size,
-		bool is_size_valid_pointer[static restrict 1]
+static inline struct SA_Result_Allocation sa_realloc_array(
+		void * restrict original_pointer, size_t elements_amount, size_t element_size
 	)
 {
-	assert_m( original_pointer != NULL,"No pointer for realloc found" );
+	assert_m( original_pointer != NULL, "No pointer for realloc found" );
 
-	size_t total_bytes = sa_check_array_bounds( elements_amount, element_size );
+	struct SA_Result_Bounds_Check check = sa_array_bounds_check(elements_amount, element_size);
+	if(	check.status != SA_RESULT_SUCCESS )
+		return (struct SA_Result_Allocation) {
+			.pointer= original_pointer,
+			.status	= check.status
+		};
 
-	if(	total_bytes == 0 ) {
-		*is_size_valid_pointer = false;
-		return NULL;
-	}
+	void * result_pointer = realloc(original_pointer, check.size);
 
-	*is_size_valid_pointer = true;
-	return realloc( original_pointer, total_bytes );
+	return (struct SA_Result_Allocation) {
+		.pointer= result_pointer != NULL ? result_pointer : original_pointer,
+		.status	= result_pointer != NULL ? SA_RESULT_SUCCESS : SA_RESULT_ALLOCATION_FAILURE
+	};
 }
 
 /* Function:
- * safe version of realloc with nullification of a new data with array bounds checking
+ * safe version of realloc with nullification of a specified data with array bounds checking
  *
- * Precondition:
+ * Preconditions:
  * original_pointer				- valid pointer to an allocated memory block
  * nullification_from_element	- must be less or equal elements_amount_new
  * elements_amount_new			- non-zero
  * element_size					- non-zero
- * is_size_valid_pointer		- is not a NULL,
- *								 doesn't alias the memory pointed to by original_pointer
  *
  * Parameters:
  * original_pointer				- original memory pointer
  * nullification_from_element	- element to start nullification from
  * elements_amount_new			- desired amount of elements
  * element_size					- size of each element
- * is_size_valid_pointer		- output flag indicating whether size is valid
  *
  * Returns:
- * pointer						- allocation successful
- * NULL							- invalid size or reallocation attempt failed
+ * .pointer						- new memory block on SA_RESULT_SUCCESS, otherwise original_pointer
+ * .status						-
+ *		1. SA_RESULT_SUCCESS
+ *		2. SA_RESULT_INVALID_ARGUMENT
+ *		3. SA_RESULT_OVERFLOW
+ *		4. SA_RESULT_ALLOCATION_FAILURE
  */
-static inline void * sa_recalloc_array(
+static inline struct SA_Result_Allocation sa_recalloc_array(
 		void * restrict original_pointer, size_t nullification_from_element,
-		size_t elements_amount_new, size_t element_size,
-		bool is_size_valid_pointer[static restrict 1]
+		size_t elements_amount_new, size_t element_size
 	)
 {
 	assert_m( original_pointer != NULL, "No pointer for recalloc found" );
 
-	size_t total_bytes;
-	if(	nullification_from_element > elements_amount_new ||
-		(total_bytes = sa_check_array_bounds(elements_amount_new, element_size)) == 0 ) {
-		*is_size_valid_pointer = false;
-		return NULL;
-	}
+	if(	nullification_from_element > elements_amount_new )
+		return (struct SA_Result_Allocation) {
+			.pointer= original_pointer,
+			.status	= SA_RESULT_INVALID_ARGUMENT
+		};
 
-	*is_size_valid_pointer = true;
-	void * pointer_new = realloc( original_pointer, total_bytes );
+	struct SA_Result_Bounds_Check check = sa_array_bounds_check(elements_amount_new, element_size);
+	if(	check.status != SA_RESULT_SUCCESS )
+		return (struct SA_Result_Allocation) {
+			.pointer= original_pointer,
+			.status	= check.status
+		};
 
-	if(	pointer_new == NULL )
-		return NULL;
+	void * result_pointer = realloc(original_pointer, check.size);
+
+	if(	result_pointer == NULL )
+		return (struct SA_Result_Allocation) {
+			.pointer= original_pointer,
+			.status	= SA_RESULT_ALLOCATION_FAILURE
+		};
 
 	if(	elements_amount_new > nullification_from_element ) {
-		char * pointer_to_clean_from = (char *)
-			pointer_new + (nullification_from_element * element_size);
+		unsigned char * pointer_to_clean_from = (unsigned char *)
+			result_pointer + (nullification_from_element * element_size);
 
 		memset(
-			pointer_to_clean_from,
+			(void *) pointer_to_clean_from,
 			0,
 			(elements_amount_new - nullification_from_element) * element_size
 		);
 	}
 
-	return pointer_new;
+	return (struct SA_Result_Allocation) {
+		.pointer= result_pointer,
+		.status	= SA_RESULT_SUCCESS
+	};
 }
 
 /* Function:
  * validate the allocation size
  *
- * Precondition:
+ * Preconditions:
  * elements_amount	- non-zero
  * element_size		- non-zero
  *
@@ -198,21 +250,38 @@ static inline void * sa_recalloc_array(
  * element_size		- size of each element
  *
  * Returns:
- * non-zero			- allocation size
- * zero				- incorrect arguments
+ * .size			- total size on SA_RESULT_SUCCESS, 0 otherwise
+ * .status			-
+ *		1. SA_RESULT_SUCCESS
+ *		2. SA_RESULT_INVALID_ARGUMENT
+ *		3. SA_RESULT_OVERFLOW
  */
-static inline size_t sa_check_array_bounds(size_t elements_amount, size_t element_size) {
-	size_t total_bytes;
-	if( assert_check_m(
+static inline struct SA_Result_Bounds_Check sa_array_bounds_check(
+		size_t elements_amount, size_t element_size
+	)
+{
+	if(	assert_check_m(
 			elements_amount != 0, "Amount of elements for allocation shouldn't be zero"
 		) == false ||
 		assert_check_m(
 			element_size != 0, "Element size shouldn't be zero, it's a divider"
-		) == false ||
-		sa_ovf_mul_size_t(elements_amount, element_size, &total_bytes) == true )
-		return 0;
+		) == false )
+		return (struct SA_Result_Bounds_Check) {
+			.size	= 0,
+			.status	= SA_RESULT_INVALID_ARGUMENT
+		};
 
-	return total_bytes;
+	size_t total_bytes;
+	if(	sa_ovf_mul_size_t(elements_amount, element_size, &total_bytes) == true )
+		return (struct SA_Result_Bounds_Check) {
+			.size	= 0,
+			.status	= SA_RESULT_OVERFLOW
+		};
+
+	return (struct SA_Result_Bounds_Check) {
+		.size	= total_bytes,
+		.status	= SA_RESULT_SUCCESS
+	};
 }
 
 #endif /* ELEISON_SCEL_C_UTILITIES_SAFE_ALLOC_H */
