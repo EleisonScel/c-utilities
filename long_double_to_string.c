@@ -22,10 +22,10 @@
 #include <stddef.h>		/* size_t			*/
 #include <stdint.h>		/* uint_least32_t	*/
 
-#include <limits.h>		/* CHAR_BIT	*/
-#include <string.h>		/* memcpy	*/
-#include <float.h>		/* FLT_RADIX*/
-#include <math.h>		/* signbit	*/
+#include <limits.h>		/* BITINT_MAXWIDTH	*/
+#include <string.h>		/* memcpy			*/
+#include <float.h>		/* FLT_RADIX		*/
+#include <math.h>		/* signbit			*/
 
 struct LDTS_Decimal_Data {
 	unsigned char	digits_array[LDTS_LIMIT_BASE_DIGITS];
@@ -87,7 +87,8 @@ typedef uint_least64_t					ldts_big_number_t;
 typedef unsigned __int128				ldts_big_number_wide_t;
 #		define LDTS_HAS_BIG_NUMBER_128	1
 
-#	elif defined(__BITINT_MAXWIDTH__) && __BITINT_MAXWIDTH__ >= 128
+#	elif(defined(BITINT_MAXWIDTH) && BITINT_MAXWIDTH >= 128) ||\
+		(defined(__BITINT_MAXWIDTH__) && __BITINT_MAXWIDTH__ >= 128)
 typedef uint_least64_t					ldts_big_number_t;
 typedef unsigned _BitInt(128)			ldts_big_number_wide_t;
 #		define LDTS_HAS_BIG_NUMBER_128	1
@@ -108,19 +109,26 @@ typedef uint_least64_t					ldts_big_number_wide_t;
 
 #if LDTS_HAS_BIG_NUMBER_128 == 1
 #	define LDTS_BIG_NUMBER_SCALE			64
+#	define LDTS_BIG_NUMBER_WIDE_SCALE		128
 #	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) PP_UINT64_MAX)
 #else
 #	define LDTS_BIG_NUMBER_SCALE			32
+#	define LDTS_BIG_NUMBER_WIDE_SCALE		64
 #	define LDTS_BIG_NUMBER_DIGIT_MAXIMUM	((ldts_big_number_t) PP_UINT32_MAX)
 #endif /* __SIZEOF_INT128__ */
 
 static_assert_m(
-	sizeof(ldts_big_number_t) * CHAR_BIT >= LDTS_BIG_NUMBER_SCALE,
-	"the big number must be at least specified amount of bytes"
+	PP_SIGNIFICANT_BITS_BY_MAX_STATICALLY_ASSERTED(
+		(ldts_big_number_t) -1
+	) >= LDTS_BIG_NUMBER_SCALE,
+	"the big number must have at least the specified number of value bits"
 );
+
 static_assert_m(
-	sizeof(ldts_big_number_wide_t) * CHAR_BIT >= 2 * LDTS_BIG_NUMBER_SCALE,
-	"the wide big number must be at least twice as wide as big number"
+	PP_SIGNIFICANT_BITS_BY_MAX_STATICALLY_ASSERTED(
+		(ldts_big_number_wide_t) -1
+	) >= LDTS_BIG_NUMBER_WIDE_SCALE,
+	"the wide big number must have at least twice as many value bits as the big number"
 );
 
 /* only 2, 4, 8, 10, 16 FLT_RADIX supported */
@@ -338,7 +346,8 @@ static_assert_m(
 	"powers array does not fit into memory"
 );
 static_assert_m(
-	(LDTS_ARRAY_STATIC_SIZE_POWER - 1) < sizeof(intmax_t) * CHAR_BIT &&
+	(LDTS_ARRAY_STATIC_SIZE_POWER - 1) <
+		PP_SIGNIFICANT_BITS_BY_MAX_STATICALLY_ASSERTED((uintmax_t) -1) &&
 	((uintmax_t) 1 << (LDTS_ARRAY_STATIC_SIZE_POWER - 1)) <= INTMAX_MAX,
 	"Exponent conversion was able to cause undefined-behavior"
 );
@@ -349,7 +358,7 @@ static_assert_m(
 #	error "Multiple LDTS_FORCE_* macros defined. Please select only one backend."
 #endif
 
-#define LDTS_BIGGEST_ARRAY_STATIC 21
+#define LDTS_BIGGEST_ARRAY_STATIC		21
 
 #if PP_HAS_INCLUDE(<threads.h>)
 #	define LDTS_HAS_INCLUDE_THREADS_H	1
@@ -1667,7 +1676,6 @@ static void ldts_big_number_multiply_by_power_5(
 	assert_m( big_number_pointer!= NULL,"No big number storage found"	);
 	assert_m( exponent			>= 0,	"The exponent must be positive"	);
 
-
 	for(; exponent >= LDTS_CHUNK_POWER_OF_5_DIGITS; exponent -= LDTS_CHUNK_POWER_OF_5_DIGITS )
 		ldts_big_number_to_small_multiply( big_number_pointer, LDTS_CHUNK_POWER_OF_5_MULTIPLIER );
 
@@ -1938,12 +1946,12 @@ static uint_least8_t ldts_leftest_bit_shift(ldts_big_number_t first_big_number) 
 #elif LDTS_BIG_NUMBER_SCALE == 32 && PP_HAS_BUILTIN(__builtin_clzl)
 
 	return (uint_least8_t) (__builtin_clzl((unsigned long) first_big_number)
-			- (sizeof(unsigned long) * CHAR_BIT - 32));
+			- (PP_SIGNIFICANT_BITS_BY_MAX_STATICALLY_ASSERTED((unsigned long) -1) - 32));
 
 #elif LDTS_BIG_NUMBER_SCALE == 64 && PP_HAS_BUILTIN(__builtin_clzll)
 
 	return (uint_least8_t) (__builtin_clzll((unsigned long long) first_big_number)
-			- (sizeof(unsigned long long) * CHAR_BIT - 64));
+			- (PP_SIGNIFICANT_BITS_BY_MAX_STATICALLY_ASSERTED((unsigned long long) -1) - 64));
 
 #elif defined(UINT32_MAX) && LDTS_BIG_NUMBER_SCALE == 32
 
