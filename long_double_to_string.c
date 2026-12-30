@@ -1483,7 +1483,8 @@ static void ldts_big_number_shift_left(
 				big_number_pointer->digits_array[big_number_index];
 
 			big_number_pointer->digits_array[big_number_index] =
-				(big_number_current << bits_shifts_remainder) | carry;
+				((big_number_current << bits_shifts_remainder) | carry)
+					& LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
 
 			carry = big_number_current >> (LDTS_BIG_NUMBER_SCALE - bits_shifts_remainder);
 		}
@@ -1632,9 +1633,9 @@ static void ldts_big_number_to_small_add(
 	{
 		const ldts_big_number_t big_number_current	= big_number_pointer->digits_array[index];
 		const ldts_big_number_t sum					= big_number_current + carry;
-		big_number_pointer->digits_array[index]		= sum;
+		big_number_pointer->digits_array[index]		= sum & LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
 		/* must be fine for unsigned */
-		carry = (sum < big_number_current) ? 1 : 0;
+		carry = (big_number_pointer->digits_array[index] < big_number_current) ? 1 : 0;
 	}
 
 	if(	carry != 0 )
@@ -1783,13 +1784,15 @@ static void ldts_big_numbers_subtract_operation(
 		const ldts_big_number_t current	= minuend_pointer->digits_array[index];
 		const ldts_big_number_t to_take	= subtrahend_pointer->digits_array[index];
 
-		minuend_pointer->digits_array[index] = current - to_take - loan;
+		minuend_pointer->digits_array[index] =
+			(current - to_take - loan) & LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
 		loan = (current < to_take) || (loan != 0 && current == to_take);
 	}
 
 	for(; loan != 0 && index < minuend_pointer->length; ++index ) {
 		const ldts_big_number_t big_number_current = minuend_pointer->digits_array[index];
-		minuend_pointer->digits_array[index] = big_number_current - 1;
+		minuend_pointer->digits_array[index] =
+			(big_number_current - 1) & LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
 		loan = (big_number_current < 1) ? 1 : 0;
 	}
 }
@@ -1895,7 +1898,8 @@ static ldts_big_number_t ldts_big_number_remainder_chunk_operation(
 			loan = 0;
 		} else {
 			const ldts_big_number_wide_t difference = part_subtrahend - part_minuend;
-			minuend_pointer->digits_array[index] = -(ldts_big_number_t) difference;
+			minuend_pointer->digits_array[index] =
+				(-(ldts_big_number_t) difference) & LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
 
 			loan = (ldts_big_number_t)
 				((difference + LDTS_BIG_NUMBER_DIGIT_MAXIMUM) >> LDTS_BIG_NUMBER_SCALE);
