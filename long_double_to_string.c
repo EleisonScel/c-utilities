@@ -80,23 +80,40 @@ struct LDTS_Decimal_Data {
 
 #endif /* LDTS_IS_BITS_32 */
 
+#ifndef LDTS_EXTENSION
+#	if PP_HAVE_IS_IDENTIFIER
+#		if PP_IS_IDENTIFIER(__extension__)
+#			define LDTS_EXTENSION
+#		else
+#			define LDTS_EXTENSION __extension__
+#		endif
+#	elif defined(__clang__)
+#		define LDTS_EXTENSION __extension__
+#	elif defined(__GNUC__) && defined(__GNUC_MINOR__) &&\
+				(__GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ >= 8))
+#		define LDTS_EXTENSION __extension__
+#	else
+#		define LDTS_EXTENSION
+#	endif
+#endif /* LDTS_EXTENSION */
+
 #if LDTS_IS_BITS_32 == 0
 
 #	if defined(__SIZEOF_INT128__)
-typedef uint_least64_t					ldts_big_number_t;
-typedef unsigned __int128				ldts_big_number_wide_t;
-#		define LDTS_HAS_BIG_NUMBER_128	1
+typedef uint_least64_t							ldts_big_number_t;
+LDTS_EXTENSION typedef unsigned __int128		ldts_big_number_wide_t;
+#		define LDTS_HAS_BIG_NUMBER_128			1
 
 #	elif(defined(BITINT_MAXWIDTH) && BITINT_MAXWIDTH >= 128) ||\
 		(defined(__BITINT_MAXWIDTH__) && __BITINT_MAXWIDTH__ >= 128)
-typedef uint_least64_t					ldts_big_number_t;
-typedef unsigned _BitInt(128)			ldts_big_number_wide_t;
-#		define LDTS_HAS_BIG_NUMBER_128	1
+typedef uint_least64_t							ldts_big_number_t;
+LDTS_EXTENSION typedef unsigned _BitInt(128)	ldts_big_number_wide_t;
+#		define LDTS_HAS_BIG_NUMBER_128			1
 
 #	else
-typedef uint_least32_t					ldts_big_number_t;
-typedef uint_least64_t					ldts_big_number_wide_t;
-#		define LDTS_HAS_BIG_NUMBER_128	0
+typedef uint_least32_t							ldts_big_number_t;
+typedef uint_least64_t							ldts_big_number_wide_t;
+#		define LDTS_HAS_BIG_NUMBER_128			0
 
 #	endif /* __SIZEOF_INT128__ */
 
