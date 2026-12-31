@@ -783,6 +783,8 @@ static void ldts_big_number_multiply_by_power_5(struct LDTS_Big_Number * restric
 static void ldts_big_numbers_subtract_operation(struct LDTS_Big_Number * restrict minuend_pointer, const struct LDTS_Big_Number * restrict subtrahend_pointer);
 static void ldts_big_number_remainder_chunk_update(struct LDTS_Big_Number * restrict minuend_pointer, const struct LDTS_Big_Number * restrict subtrahend_pointer, const ldts_big_number_t multiplier_minuend, const ldts_big_number_t multiplier_subtrahend);
 
+static inline void ldts_big_number_shift_left_small(struct LDTS_Big_Number * restrict big_number_pointer, const size_t bits_shift_amount);
+
 #if defined LDTS_BACKEND_STANDARD || defined LDTS_BACKEND_POSIX
 static void ldts_power_array_compute_global(void);
 #endif
@@ -1154,8 +1156,8 @@ static void ldts_big_numbers_normalize_divisor(
 		divisor_pointer->digits_array[divisor_pointer->length - 1]
 	);
 	if(	bits_shift_amount != 0 ) {
-		ldts_big_number_shift_left( divisor_pointer, bits_shift_amount );
-		ldts_big_number_shift_left(dividend_pointer, bits_shift_amount );
+		ldts_big_number_shift_left_small( divisor_pointer, bits_shift_amount );
+		ldts_big_number_shift_left_small(dividend_pointer, bits_shift_amount );
 	}
 }
 
@@ -1179,7 +1181,7 @@ static void ldts_digit_last_round(
 	)
 {
 	if(	dividend_pointer->length > 0 )
-		ldts_big_number_to_small_multiply( dividend_pointer, 2 );
+		ldts_big_number_shift_left_small( dividend_pointer, 1 );
 
 	const int_least8_t is_half_to_round =
 		ldts_big_number_compare(dividend_pointer, divisor_pointer);
@@ -1261,7 +1263,11 @@ static intmax_t ldts_unpack(
 		value *= LDTS_BIG_NUMBER_DOUBLE_SCALE;
 		const ldts_big_number_t mantissa_digits_chunk = value;
 		value -= (long double) mantissa_digits_chunk;
+#if LDTS_RADIX_IS_POWER_OF_TWO == 1
+		ldts_big_number_shift_left_small( dividend_pointer, (size_t) LDTS_CHUNK_BITS );
+#else
 		ldts_big_number_to_small_multiply( dividend_pointer, LDTS_BIG_NUMBER_EXPONENT );
+#endif
 		ldts_big_number_to_small_add( dividend_pointer, mantissa_digits_chunk );
 	}
 	assert_m(
@@ -1489,26 +1495,45 @@ static void ldts_big_number_shift_left(
 
 	const size_t bits_shifts_remainder = bits_shift_amount % (size_t) LDTS_BIG_NUMBER_SCALE;
 	if(	bits_shifts_remainder != 0 )
+		ldts_big_number_shift_left_small( big_number_pointer, bits_shifts_remainder );
+}
+
+/* Function:
+ * shifts a big number left by a given amount of bits, less than one element wide
+ *
+ * Precondition:
+ * big_number_pointer	- isn't NULL
+ * bits_shift_amount	- isn't 0, less than LDTS_BIG_NUMBER_SCALE
+ *
+ * Parameters:
+ * big_number_pointer	- big number to shift
+ * bits_shift_amount	- amount of bits to shift by
+ */
+static inline void ldts_big_number_shift_left_small(
+		struct LDTS_Big_Number * restrict big_number_pointer, const size_t bits_shift_amount
+	)
+{
+	assert_m( big_number_pointer!= NULL,"No big number storage found"	);
+	assert_m( bits_shift_amount != 0,	"No shift found"				);
+	assert_m(
+		bits_shift_amount < (size_t) LDTS_BIG_NUMBER_SCALE,
+		"The shift doesn't fit into one element"
+	);
+
+	ldts_big_number_t carry = 0;
+	for(size_t index = 0; index < big_number_pointer->length; ++index )
 	{
-		ldts_big_number_t carry = 0;
+		const ldts_big_number_t big_number_current = big_number_pointer->digits_array[index];
 
-		for( size_t big_number_index = 0;
-				big_number_index < big_number_pointer->length;
-					++big_number_index )
-		{
-			const ldts_big_number_t big_number_current =
-				big_number_pointer->digits_array[big_number_index];
+		big_number_pointer->digits_array[index] =
+			((big_number_current & (LDTS_BIG_NUMBER_DIGIT_MAXIMUM >> bits_shift_amount))
+				<< bits_shift_amount) | carry;
 
-			big_number_pointer->digits_array[big_number_index] =
-				((big_number_current << bits_shifts_remainder) | carry)
-					& LDTS_BIG_NUMBER_DIGIT_MAXIMUM;
-
-			carry = big_number_current >> (LDTS_BIG_NUMBER_SCALE - bits_shifts_remainder);
-		}
-
-		if(	carry != 0 )
-			ldts_big_number_push_digit( big_number_pointer, carry );
+		carry = big_number_current >> (LDTS_BIG_NUMBER_SCALE - bits_shift_amount);
 	}
+
+	if(	carry != 0 )
+		ldts_big_number_push_digit( big_number_pointer, carry );
 }
 
 /* Function:
